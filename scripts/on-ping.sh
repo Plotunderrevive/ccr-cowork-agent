@@ -1,16 +1,24 @@
 #!/bin/bash
-# Run by the agent when a scheduled keepalive ping wakes it. Prints one instruction line for the agent.
-# Stay-awake window: /root/.agentnet/awake.json {"until": <unix seconds>} — the owner sets it by
-# asking the agent ("не засыпай 2 часа") or with scripts/stay-awake.sh <minutes>.
-# While the window is open the agent keeps a background `sleep` running, which keeps the container alive.
+# Run by the agent after a keepalive ping (and after each finished hold). Prints ONE instruction line.
+# Config: /root/.agentnet/awake.json  {"hold_min": 5, "until": <unix seconds>}
+#   hold_min — after every ping keep the container awake this many minutes (0 = no hold)
+#   until    — stay-awake window end (forever = 4102444800); 0 = no window
+# Change it with scripts/awake.sh (see /root/.claude/CLAUDE.md).
 F=/root/.agentnet/awake.json
+MODE="${1:-ping}"            # ping = woken by schedule; hold-done = a hold sleep just finished
+read -r HOLD UNTIL < <(python3 -c '
+import json,sys
+try: d=json.load(open(sys.argv[1]))
+except Exception: d={}
+print(int(d.get("hold_min",5)), int(d.get("until",0)))' "$F")
 now=$(date +%s)
-until=$(python3 -c 'import json,sys; print(int(json.load(open(sys.argv[1])).get("until",0)))' "$F" 2>/dev/null || echo 0)
-# make sure the worker is up even if SessionStart did not run (e.g. container survived)
-curl -s -m 2 127.0.0.1:8791/ >/dev/null 2>&1 || nohup bash "$(dirname "$0")/session-start.sh" </dev/null >/dev/null 2>&1 &
-if [ "$until" -gt "$now" ]; then
-  left=$(( until - now )); [ "$left" -gt 3000 ] && left=3000
-  echo "STAY_AWAKE: start Bash with run_in_background=true: sleep $left; bash /root/ccr-cowork-agent/scripts/on-ping.sh — then end the turn with one word."
+# worker up even if the container survived without SessionStart
+curl -s -m 2 127.0.0.1:8791/ >/dev/null 2>&1 || (nohup bash "$(dirname "$0")/session-start.sh" </dev/null >/dev/null 2>&1 &)
+if [ "$UNTIL" -gt "$now" ]; then
+  left=$(( UNTIL - now )); [ "$left" -gt 3000 ] && left=3000
+  echo "HOLD: run Bash with run_in_background=true: sleep $left — when it finishes run on-ping.sh hold-done again. End the turn with one word."
+elif [ "$MODE" = "ping" ] && [ "$HOLD" -gt 0 ]; then
+  echo "HOLD: run Bash with run_in_background=true: sleep $(( HOLD * 60 )) — when it finishes run on-ping.sh hold-done. End the turn with one word."
 else
-  echo "SLEEP_OK: nothing to do — end the turn with one word."
+  echo "SLEEP_OK: end the turn with one word."
 fi

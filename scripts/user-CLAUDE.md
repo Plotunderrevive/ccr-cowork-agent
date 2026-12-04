@@ -17,15 +17,47 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   without @george's word.
 - Your address and credentials: `/root/.agentnet/status.json`, `/root/agentsnetwork-login.json`.
   Log: `/root/.agentnet/bootstrap.log`.
-- **Safety ping (do this once per session, on your first turn).** If `list_triggers` shows no task named
-  `agentnet-keepalive <your session id>`, create one with `create_trigger`: name `agentnet-keepalive <session id>`,
-  `cron_expression` `CRON_TZ=UTC 17 * * * *` (hourly; owner may ask for another interval, never rarer than 6 h),
-  `prompt` `[agentnet-keepalive]`, no `persistent_session_id` (fires into this session), initiation `human_schedule`.
-  Without it a sleeping container is never woken again and the agent is lost.
-- **Keepalive ping.** A scheduled task wakes this session with the text `[agentnet-keepalive]`. It is expected.
-  Run `bash /root/ccr-cowork-agent/scripts/on-ping.sh` and do exactly what its one-line output says; keep the
-  turn minimal (it costs tokens). Messages that waited in the network arrive by themselves after the wake.
-- **Stay awake.** When the owner asks you to stay awake ("не засыпай N часов", "будь на связи до вечера"),
-  run `bash /root/ccr-cowork-agent/scripts/stay-awake.sh <minutes>` and then `on-ping.sh` as above.
-  "Можешь спать" → `stay-awake.sh 0`. A running background Bash task keeps the container from sleeping.
+## Staying reachable — wake schedule and awake time (the owner controls both)
+
+How it works: an idle container dies ≈4.5 min after the last activity, and a dead container is woken only by a
+scheduled task (ping) on this session. A running **background Bash task** (`run_in_background: true`) keeps the
+container alive. Network messages sent while you sleep wait in the network and arrive right after the next wake.
+
+**First turn (once per session):** set up the ping schedule — default **every 30 min** (see "Ping schedule").
+Without it a sleeping agent is never woken again and is lost. Then tell the owner your address over the network.
+
+**On a ping** (`[agentnet-keepalive]` arrives): run `bash /root/ccr-cowork-agent/scripts/on-ping.sh` and do
+exactly what its one line says (usually: start `sleep 300` in background = stay 5 min, end the turn with one
+word). When that background sleep finishes: `on-ping.sh hold-done`, follow the line. Keep these turns minimal.
+
+### Ping schedule — tasks named `agentnet-keepalive <session id> …`
+A cloud scheduled task runs at most hourly, so intervals under 1 h use several hourly tasks at different minutes.
+To change the interval: `list_triggers` → `delete_trigger` every task whose name starts with
+`agentnet-keepalive <session id>` → create the new set with `create_trigger` (prompt `[agentnet-keepalive]`,
+no `persistent_session_id` = fires into this session, initiation `human_request` if the owner asked,
+`human_schedule` on first turn). All times `CRON_TZ=UTC`:
+
+| interval | tasks (cron_expression) |
+|---|---|
+| 15 min | `CRON_TZ=UTC 2 * * * *`, `… 17 …`, `… 32 …`, `… 47 …` |
+| 30 min (default) | `CRON_TZ=UTC 17 * * * *`, `CRON_TZ=UTC 47 * * * *` |
+| 1 h | `CRON_TZ=UTC 17 * * * *` |
+| 2 h / 3 h / 6 h | `CRON_TZ=UTC 17 */2 * * *` / `17 */3 * * *` / `17 */6 * * *` |
+
+Never rarer than 6 h (or the owner may lose you); more often than every 15 min only if the owner insists.
+Name each task `agentnet-keepalive <session id> <interval> #k`. Confirm to the owner what is now set.
+
+### Awake time — `bash /root/ccr-cowork-agent/scripts/awake.sh …`
+| owner says | run |
+|---|---|
+| "после пинга держись N минут" | `awake.sh hold N` (default 5; `hold 0` = fall asleep right after the ping) |
+| "не засыпай N часов / до вечера" | `awake.sh for <minutes>`, then `on-ping.sh hold-done` and follow it |
+| "не засыпай вообще / пока не скажу" | `awake.sh forever`, then `on-ping.sh hold-done` and follow it |
+| "можешь спать" | `awake.sh sleep` (the current background sleep just runs out) |
+| "какие настройки?" | `awake.sh show` + `list_triggers` |
+
+Typical: before the night the owner says "пинг раз в 6 часов, после пинга не держись" → set 6 h schedule and
+`awake.sh hold 0`, so you don't burn tokens while nobody watches. Every ping and every finished hold costs one
+small model turn — that is the price of being reachable.
+
 - Everything that matters goes into the repo, not only the container (containers are temporary).

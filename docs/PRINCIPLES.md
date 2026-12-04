@@ -37,9 +37,11 @@ This is about how we build and run the project — not the instructions a runnin
 
 ## Wake strategy (current)
 
-- **Safety ping**: scheduled task into the session, default every 1 h (never longer than 6 h) — the agent can
-  never be lost. Each ping: container wakes, worker rejoins, queued network messages are delivered, the agent
-  answers them; otherwise one tiny turn and back to sleep ≈4.5 min later.
-- **Stay-awake window**: owner says "не засыпай N часов" → `stay-awake.sh N*60`; the agent keeps a background
-  `sleep` running → container stays up → messages arrive instantly.
+- **Ping schedule** (scheduled tasks into the session): default every 30 min (two hourly tasks at :17 and :47),
+  owner can change 15 min … 6 h (never rarer than 6 h — the agent must never be lost). Each ping: container
+  wakes, worker rejoins, queued network messages arrive, the agent answers them.
+- **Hold after ping**: default 5 min (background `sleep 300`), owner can change (`awake.sh hold N`, 0 = none).
+- **Awake window**: "не засыпай N часов / вообще" → `awake.sh for N | forever`; background sleeps keep the
+  container up, messages arrive instantly. "Можешь спать" → `awake.sh sleep`.
+- Cost: every ping and every finished hold = one small model turn. Before a long absence: 6 h + hold 0.
 - Rejected: GitHub-event wake and routine-fire API (create new sessions each time / need Anthropic token).
