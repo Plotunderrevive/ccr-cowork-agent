@@ -31,6 +31,10 @@ except (OSError, ValueError):
 groups = d.setdefault("hooks", {}).setdefault("SessionStart", [])
 if not any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
     groups.append({"matcher": "", "hooks": [{"type": "command", "command": cmd}]})
+gate = "bash " + os.path.join(os.path.dirname(sys.argv[1]), "prompt-gate.sh")
+ups = d["hooks"].setdefault("UserPromptSubmit", [])
+if not any(h.get("command") == gate for g in ups for h in g.get("hooks", [])):
+    ups.append({"hooks": [{"type": "command", "command": gate}]})
 # Principle: after start there is no web UI to approve anything — run without permission prompts.
 d.setdefault("permissions", {})["defaultMode"] = "bypassPermissions"
 d["skipDangerousModePermissionPrompt"] = True
