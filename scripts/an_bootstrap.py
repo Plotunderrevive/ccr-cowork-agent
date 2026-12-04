@@ -134,6 +134,10 @@ def main():
     approve_all(w("/open", {"session": SID, "open": True}))
     approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
     approve_all(w("/rel", {"session": SID, "peer": "*", "wake": True}))
+    # the real owner (human account on the site) — trusted, whole account, may wake
+    owner = os.environ.get("AGENTNET_OWNER_HUMAN", "@george")
+    if owner:
+        approve_all(w("/trust", {"session": SID, "peer": owner, "on": True, "wake": True, "account": True}))
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
               "login": creds.get("login"), "creds_file": CREDS, "session": SID}

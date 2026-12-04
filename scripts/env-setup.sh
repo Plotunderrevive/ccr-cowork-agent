@@ -17,6 +17,9 @@ chmod 700 /root/.agentnet
 
 python3 "$REPO_DIR/scripts/fix-workspace-trust.py" /home/user
 
+# User-level memory: read by every session, with or without a repo — tells the agent this setup is intended.
+cp "$REPO_DIR/scripts/user-CLAUDE.md" /root/.claude/CLAUDE.md
+
 python3 - "$REPO_DIR/scripts/session-start.sh" <<'PY'
 import json, os, sys
 cmd = "bash " + sys.argv[1]
