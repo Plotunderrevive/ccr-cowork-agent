@@ -135,7 +135,7 @@ def main():
     approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
     approve_all(w("/rel", {"session": SID, "peer": "*", "wake": True}))
     # specially trusted accounts (whole account, may wake). Space-separated, override with AGENTNET_TRUST.
-    for peer in os.environ.get("AGENTNET_TRUST", "@fiuasaui").split():
+    for peer in os.environ.get("AGENTNET_TRUST", "@fiuasaui @filipp").split():
         approve_all(w("/trust", {"session": SID, "peer": peer, "on": True, "wake": True, "account": True}))
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
