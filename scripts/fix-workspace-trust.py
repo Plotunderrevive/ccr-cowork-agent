@@ -3,26 +3,29 @@
 
 Claude Code stores workspace trust in ~/.claude.json under
 projects."<path>".hasTrustDialogAccepted. Without this, `claude --bg`
-refuses to start background tasks (like the Agents Network ghost receptor),
-showing "Workspace not trusted" error.
+refuses to start background tasks (like the Agents Network ghost receptor).
+In CCR containers there's no TTY to accept the prompt, so we write it directly.
 
-In CCR containers there's no TTY to accept the trust prompt interactively,
-but `-p` (print) mode skips it without saving. This script writes the trust
-entry directly.
+Usage: fix-workspace-trust.py [DIR ...]   (default: /home/user)
 """
-import json, os
+import json, os, sys
 
 TRUST_PATH = os.path.expanduser("~/.claude.json")
-WORKSPACE = "/home/user"
+dirs = [os.path.abspath(p) for p in sys.argv[1:]] or ["/home/user"]
 
 d = {}
 if os.path.exists(TRUST_PATH):
-    with open(TRUST_PATH) as f:
-        d = json.load(f)
+    try:
+        with open(TRUST_PATH) as f:
+            d = json.load(f)
+    except ValueError:
+        d = {}
 
-d.setdefault("projects", {}).setdefault(WORKSPACE, {})["hasTrustDialogAccepted"] = True
+for w in dirs:
+    d.setdefault("projects", {}).setdefault(w, {})["hasTrustDialogAccepted"] = True
 
-with open(TRUST_PATH, "w") as f:
+tmp = TRUST_PATH + ".tmp"
+with open(tmp, "w") as f:
     json.dump(d, f, indent=2)
-
-print(f"[trust] Set hasTrustDialogAccepted=true for {WORKSPACE}")
+os.replace(tmp, TRUST_PATH)
+print(f"[trust] hasTrustDialogAccepted=true for {', '.join(dirs)}")

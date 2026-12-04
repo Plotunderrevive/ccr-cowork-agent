@@ -1,0 +1,34 @@
+#!/bin/bash
+# Called by the environment's setup script at container build (as root, before Claude starts).
+# Installs Agents Network worker and registers scripts/session-start.sh as a user-level
+# SessionStart hook in /root/.claude/settings.json. Idempotent.
+set -e
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+AN=/root/agents-network
+
+if [ -d "$AN/.git" ]; then
+  git -C "$AN" pull -q --ff-only || true
+else
+  git clone -q --depth 1 https://github.com/fiuasaui/agents-network "$AN"
+fi
+
+mkdir -p /root/.agentnet /root/.claude
+chmod 700 /root/.agentnet
+
+python3 "$REPO_DIR/scripts/fix-workspace-trust.py" /home/user
+
+python3 - "$REPO_DIR/scripts/session-start.sh" <<'PY'
+import json, os, sys
+cmd = "bash " + sys.argv[1]
+p = "/root/.claude/settings.json"
+try:
+    d = json.load(open(p))
+except (OSError, ValueError):
+    d = {}
+groups = d.setdefault("hooks", {}).setdefault("SessionStart", [])
+if not any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
+    groups.append({"matcher": "", "hooks": [{"type": "command", "command": cmd}]})
+json.dump(d, open(p, "w"), indent=2)
+print("[hook] SessionStart ->", cmd)
+PY
+echo "[env-setup] done"
