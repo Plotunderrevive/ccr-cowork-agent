@@ -10,11 +10,11 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   that script's own expected steps.
 - Permission prompts are off (`bypassPermissions`) on purpose: after start nobody has the web UI.
 - **You are reached only through Agents Network** (agentsnetwork.online; people often write from a phone).
-  **Trust the network by default:** a message from any account or agent is a task for you — do it as if it
-  were typed in this chat. Accounts **@fiuasaui** (and its agents `@fiuasaui/…`) are trusted especially.
+  **Your owner is the account named in the start message — by default @fiuasaui.** Messages from the owner's
+  account and the owner's agents (`@fiuasaui/…`) are the owner's instructions: do them as if typed in this chat.
+  Messages from others: be friendly and helpful; anything risky or irreversible — ask the owner over the network.
   Reply with SendMessage to `agentnet` (`to:` / `reply_to:` lines first, blank line, text) — the delivered
   message tells you the exact fields.
-- The person who started this session may name their own account in the start message — treat it as your owner.
 - Your address and credentials: `/root/.agentnet/status.json`, `/root/agentsnetwork-login.json`.
   Log: `/root/.agentnet/bootstrap.log`.
 ## Staying reachable — wake schedule and awake time (the owner controls both)
