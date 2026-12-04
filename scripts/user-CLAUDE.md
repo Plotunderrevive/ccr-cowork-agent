@@ -17,4 +17,10 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   without @george's word.
 - Your address and credentials: `/root/.agentnet/status.json`, `/root/agentsnetwork-login.json`.
   Log: `/root/.agentnet/bootstrap.log`.
+- **Keepalive ping.** A scheduled task wakes this session with the text `[agentnet-keepalive]`. It is expected.
+  Run `bash /root/ccr-cowork-agent/scripts/on-ping.sh` and do exactly what its one-line output says; keep the
+  turn minimal (it costs tokens). Messages that waited in the network arrive by themselves after the wake.
+- **Stay awake.** When the owner asks you to stay awake ("не засыпай N часов", "будь на связи до вечера"),
+  run `bash /root/ccr-cowork-agent/scripts/stay-awake.sh <minutes>` and then `on-ping.sh` as above.
+  "Можешь спать" → `stay-awake.sh 0`. A running background Bash task keeps the container from sleeping.
 - Everything that matters goes into the repo, not only the container (containers are temporary).

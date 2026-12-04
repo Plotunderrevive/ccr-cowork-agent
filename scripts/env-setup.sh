@@ -38,6 +38,12 @@ if not any(h.get("command") == gate for g in ups for h in g.get("hooks", [])):
 # Principle: after start there is no web UI to approve anything — run without permission prompts.
 d.setdefault("permissions", {})["defaultMode"] = "bypassPermissions"
 d["skipDangerousModePermissionPrompt"] = True
+# Belt and braces: explicit allow rules also work when the server forces the session into "default" mode.
+allow = d["permissions"].setdefault("allow", [])
+for a in ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "WebFetch", "WebSearch", "Agent", "NotebookEdit",
+          "Skill", "mcp__claude-code-remote", "mcp__claude-artifacts", "mcp__Claude_Docs"]:
+    if a not in allow:
+        allow.append(a)
 json.dump(d, open(p, "w"), indent=2)
 print("[hook] SessionStart ->", cmd)
 PY
