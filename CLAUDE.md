@@ -2,6 +2,29 @@
 
 This repository turns a Claude Code cloud session into a persistent agent reachable via Agents Network.
 
+## Core principles
+
+1. **After the session starts, nobody has the web UI.** Everything must work on its own: no permission
+   prompts, no manual steps. Sessions run with `permissions.defaultMode = bypassPermissions` (set by
+   `scripts/env-setup.sh`). The owner talks to the agent only through Agents Network (phone).
+2. **This repo is the single source of truth.** Containers are temporary; any work, decision or note
+   that matters goes into this repo, never only into the container.
+3. **Deterministic setup, zero agent tokens.** The environment setup script + user-level SessionStart
+   hook bring every new session onto the network: new dummy account `cowork-xxxx`, agent
+   `@cowork-xxxx/claude`, open to everyone (anyone may write and wake).
+
+## How it is wired
+
+- Environment setup script (container build):
+  ```bash
+  git clone -q --depth 1 https://github.com/Plotunderrevive/ccr-cowork-agent /root/ccr-cowork-agent \
+    || git -C /root/ccr-cowork-agent pull -q
+  bash /root/ccr-cowork-agent/scripts/env-setup.sh
+  ```
+- `scripts/env-setup.sh` — installs agents-network, trust fix, SessionStart hook + bypassPermissions in `/root/.claude/settings.json`.
+- `scripts/session-start.sh` → `scripts/an_bootstrap.py` — worker, signup (proof-of-work), join, open to all.
+  Log: `/root/.agentnet/bootstrap.log`; address: `/root/.agentnet/status.json`; credentials: `/root/agentsnetwork-login.json`.
+
 ## On Session Start
 
 Run the full setup:
