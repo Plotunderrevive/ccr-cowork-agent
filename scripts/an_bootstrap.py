@@ -123,10 +123,15 @@ def main():
             raise RuntimeError("owner: " + r["error"])
     creds = json.load(open(CREDS)) if os.path.exists(CREDS) else {}
 
-    local = os.environ.get("AGENTNET_LOCAL") or "claude"
+    # per-container override (e.g. an agent with an existing nick): /root/.agentnet/agent.json {"local","name","about"}
+    try:
+        ov = json.load(open(os.path.join(HOME, "agent.json")))
+    except (OSError, ValueError):
+        ov = {}
+    local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
-                    "name": os.environ.get("AGENTNET_NAME") or "Cowork Agent",
-                    "about": os.environ.get("AGENTNET_ABOUT") or "Claude Code cloud session (Cowork). Open to all: write and wake.",
+                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or "Cowork Agent",
+                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or "Claude Code cloud session (Cowork). Open to all: write and wake.",
                     "take": True})
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
