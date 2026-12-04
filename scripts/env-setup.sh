@@ -37,6 +37,11 @@ if not any(h.get("command") == gate for g in ups for h in g.get("hooks", [])):
     ups.append({"hooks": [{"type": "command", "command": gate}]})
 # Principle: after start there is no web UI to approve anything — run without permission prompts.
 d.setdefault("permissions", {})["defaultMode"] = "bypassPermissions"
+# Cloud sessions ignore defaultMode, so pre-approve tools explicitly (smoke test: does `allow` work at start?).
+allow = d["permissions"].setdefault("allow", [])
+for t in ["mcp__claude-code-remote__get_environment"]:
+    if t not in allow:
+        allow.append(t)
 d["skipDangerousModePermissionPrompt"] = True
 # Belt and braces: explicit allow rules also work when the server forces the session into "default" mode.
 allow = d["permissions"].setdefault("allow", [])
