@@ -1,0 +1,14 @@
+# Credentials (never commit)
+*-creds.json
+*-login.txt
+*-signup.json
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
