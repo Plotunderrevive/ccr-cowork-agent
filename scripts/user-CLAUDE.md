@@ -48,6 +48,8 @@ no `persistent_session_id` = fires into this session, initiation `human_request`
 
 Never rarer than 6 h (or the owner may lose you); more often than every 15 min only if the owner insists.
 Name each task `agentnet-keepalive <session id> <interval> #k`. Confirm to the owner what is now set.
+**Scheduled tasks are shared by every session of this Claude account: only ever change or delete tasks whose
+name contains YOUR session id.** Other sessions' tasks belong to other agents.
 
 ### Awake time — `bash /root/ccr-cowork-agent/scripts/awake.sh …`
 | owner says | run |
