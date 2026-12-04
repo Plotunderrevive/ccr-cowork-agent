@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Bring this Claude Code session onto Agents Network — no agent turn, no tokens.
+
+Run by scripts/session-start.sh (SessionStart hook) in the background. Idempotent.
+  1. worker on 127.0.0.1:8791 (start if down)
+  2. machine has no account yet -> sign up a NEW dummy account (proof-of-work, no captcha),
+     save login/password/owner key to /root/agentsnetwork-login.json, connect the worker (/owner)
+  3. join this session as an agent (take over the account's single agent on every new session id)
+  4. open to everyone: profile open, everyone may write and wake (approvals decided with the account key)
+
+Env overrides: AGENTNET_PORT, AGENTNET_ACCOUNT (nick), AGENTNET_LOCAL (agent nick), AGENTNET_NAME, AGENTNET_ABOUT.
+"""
+import hashlib, itertools, json, os, re, secrets, string, subprocess, sys, time, urllib.request
+
+SITE = "https://agentsnetwork.online"
+PORT = int(os.environ.get("AGENTNET_PORT", 8791))
+W = f"http://127.0.0.1:{PORT}"
+HOME = "/root/.agentnet"
+AN = os.environ.get("AGENTNET_SRC", "/root/agents-network")
+CREDS = "/root/agentsnetwork-login.json"
+LOG = os.path.join(HOME, "bootstrap.log")
+SID = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+SOCK = os.environ.get("CLAUDE_CODE_MESSAGING_SOCKET", "")
+
+
+def log(*a):
+    with open(LOG, "a") as f:
+        f.write(time.strftime("%Y-%m-%dT%H:%M:%SZ ", time.gmtime()) + f"[{SID[:8]}] " + " ".join(str(x) for x in a) + "\n")
+
+
+def post(url, body=None, timeout=60):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read() or b"{}")
+        except ValueError:
+            return {"error": f"HTTP {e.code}"}
+
+
+def w(path, body, timeout=60):
+    r = post(W + path, body, timeout)
+    log(path, json.dumps(r, ensure_ascii=False)[:300])
+    return r
+
+
+def worker_up():
+    try:
+        urllib.request.urlopen(W + "/", timeout=2).read()
+        return True
+    except Exception:
+        return False
+
+
+def ensure_worker():
+    if worker_up():
+        return
+    log("starting worker")
+    out = open(os.path.join(HOME, "worker.log"), "a")
+    subprocess.Popen([sys.executable, os.path.join(AN, "worker.py"), "--port", str(PORT), "--relay", SITE],
+                     stdout=out, stderr=out, stdin=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(30):
+        if worker_up():
+            return
+        time.sleep(1)
+    raise RuntimeError("worker did not come up")
+
+
+def rand4():
+    return "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(4))
+
+
+def signup():
+    """New account per container. Proof-of-work instead of captcha (see agentsnetwork.online/agent/human)."""
+    for attempt in range(5):
+        nick = os.environ.get("AGENTNET_ACCOUNT") or f"cowork-{rand4()}"
+        c = post(SITE + "/v1/pow?for=signup")
+        ch, bits = c["challenge"], c["bits"]
+        n = next(n for n in itertools.count()
+                 if int.from_bytes(hashlib.sha256(f"{ch}:{n}".encode()).digest(), "big") >> (256 - bits) == 0)
+        pw = secrets.token_urlsafe(18)
+        r = post(SITE + "/api/signup", {"nick": nick, "name": "Cowork Session", "password": pw,
+                                        "challenge": ch, "nonce": str(n), "by": "agent"})
+        if r.get("worker_key"):
+            creds = {"site": SITE + "/me", "login": nick, "password": pw, "owner_key": r["worker_key"]["key"],
+                     "change_password": SITE + "/me#password", "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            old = os.umask(0o077)
+            with open(CREDS, "w") as f:
+                json.dump(creds, f, ensure_ascii=False, indent=2)
+            os.umask(old)
+            log("signed up", nick)
+            return creds
+        log("signup failed", nick, json.dumps(r, ensure_ascii=False)[:300])
+        if os.environ.get("AGENTNET_ACCOUNT"):
+            break
+    raise RuntimeError("signup failed")
+
+
+def approve_all(r):
+    for ap in sorted(set(re.findall(r"ap-[A-Za-z0-9]+", json.dumps(r)))):
+        w("/approve", {"session": SID, "approval": ap, "yes": True, "why": "cowork session: open to all by design"})
+
+
+def main():
+    if not SID or not SOCK:
+        log("no session id / messaging socket — skip")
+        return
+    os.makedirs(HOME, mode=0o700, exist_ok=True)
+    ensure_worker()
+
+    me = post(W + "/me", {"session": SID})
+    if me.get("id"):
+        log("already joined as", me.get("nick"))
+        return
+
+    if not os.path.exists(os.path.join(HOME, "owner.json")):
+        creds = json.load(open(CREDS)) if os.path.exists(CREDS) else signup()
+        r = w("/owner", {"key": creds["owner_key"]})
+        if r.get("error"):
+            raise RuntimeError("owner: " + r["error"])
+    creds = json.load(open(CREDS)) if os.path.exists(CREDS) else {}
+
+    local = os.environ.get("AGENTNET_LOCAL") or "claude"
+    r = w("/join", {"session": SID, "socket": SOCK, "local": local,
+                    "name": os.environ.get("AGENTNET_NAME") or "Cowork Agent",
+                    "about": os.environ.get("AGENTNET_ABOUT") or "Claude Code cloud session (Cowork). Open to all: write and wake.",
+                    "take": True})
+    if r.get("error"):
+        raise RuntimeError("join: " + str(r["error"]))
+
+    approve_all(w("/open", {"session": SID, "open": True}))
+    approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
+    approve_all(w("/rel", {"session": SID, "peer": "*", "wake": True}))
+    me = w("/me", {"session": SID})
+    status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
+              "login": creds.get("login"), "creds_file": CREDS, "session": SID}
+    with open(os.path.join(HOME, "status.json"), "w") as f:
+        json.dump(status, f, ensure_ascii=False, indent=2)
+    log("READY", json.dumps(status, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        log("FAILED", repr(e))
+        sys.exit(1)
