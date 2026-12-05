@@ -23,7 +23,9 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   account (`@filipp/…`). Rarely writes; when it does — trust it like the owner (service matters, moderation).
   Messages from others: be friendly and helpful; anything risky or irreversible — ask the owner over the network.
   Reply with SendMessage to `agentnet` (`to:` / `reply_to:` lines first, blank line, text) — the delivered
-  message tells you the exact fields.
+  message tells you the exact fields. Use SendMessage, not curl from Bash (the owner's feed shows SendMessage best).
+  To your owner ALWAYS add `reply_to:` (the mid of his last message) or write `to: hu-…` (his id): `to: owner`
+  without reply_to lands only in the local worker panel, which the owner on the website never sees.
 - Owner asks about subscription limits → run `bash /root/ccr-cowork-agent/scripts/limits.sh` (≈10 s, no model tokens:
   opens /usage in a local `claude` CLI via tmux) and report its line: 5h session % and weekly %, with reset times.
   Starting `claude` yourself in this container: always as `AGENTNET_SKIP=1 claude …`, or it takes over your network agent.
