@@ -20,10 +20,11 @@ python3 "$REPO_DIR/scripts/fix-workspace-trust.py" /home/user
 # User-level memory: read by every session, with or without a repo — tells the agent this setup is intended.
 cp "$REPO_DIR/scripts/user-CLAUDE.md" /root/.claude/CLAUDE.md
 
-python3 - "$REPO_DIR/scripts/session-start.sh" "$REPO_DIR/scripts/perm-gate.py" <<'PY'
+python3 - "$REPO_DIR/scripts/session-start.sh" "$REPO_DIR/scripts/perm-gate.py" "$REPO_DIR/scripts/stop-hold.py" <<'PY'
 import json, os, sys
 cmd = "bash " + sys.argv[1]
 gate = "python3 " + sys.argv[2]
+hold = "python3 " + sys.argv[3]
 p = "/root/.claude/settings.json"
 try:
     d = json.load(open(p))
@@ -36,6 +37,10 @@ if not any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
 pre = d["hooks"].setdefault("PreToolUse", [])
 if not any(h.get("command") == gate for g in pre for h in g.get("hooks", [])):
     pre.append({"matcher": "mcp__claude-code-remote__.*", "hooks": [{"type": "command", "command": gate}]})
+# Stop: after an ordinary turn ask the agent to start a background sleep that keeps the container awake
+stop = d["hooks"].setdefault("Stop", [])
+if not any(h.get("command") == hold for g in stop for h in g.get("hooks", [])):
+    stop.append({"matcher": "", "hooks": [{"type": "command", "command": hold}]})
 # remove the old prompt-gate hook (pings arrive as notifications, it never fired)
 ups = [g for g in d["hooks"].get("UserPromptSubmit", []) if not any("prompt-gate.sh" in h.get("command", "") for h in g.get("hooks", []))]
 if ups: d["hooks"]["UserPromptSubmit"] = ups

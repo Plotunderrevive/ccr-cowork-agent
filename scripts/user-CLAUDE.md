@@ -34,6 +34,10 @@ container alive. Network messages sent while you sleep wait in the network and a
 **First turn (once per session):** set up the ping schedule — default **every 30 min** (see "Ping schedule").
 Without it a sleeping agent is never woken again and is lost. Then tell the owner your address over the network.
 
+**After an ordinary turn** (a message from the network or the owner) a Stop hook (`scripts/stop-hold.py`) may answer
+`[stop-hold] …`: start the `sleep` it names in the background (run_in_background) and end the turn with one word —
+that keeps you reachable for a few more minutes. When that sleep finishes, just end the turn with one word.
+
 **On a ping** (`[agentnet-keepalive]` arrives): run `bash /root/ccr-cowork-agent/scripts/on-ping.sh` and do
 exactly what its one line says (usually: start `sleep 300` in background = stay 5 min, end the turn with one
 word). When that background sleep finishes: `on-ping.sh hold-done`, follow the line. Keep these turns minimal.
@@ -63,6 +67,7 @@ name contains YOUR session id.** Other sessions' tasks belong to other agents.
 | "после пинга держись N минут" | `awake.sh hold N` (default 5; `hold 0` = fall asleep right after the ping) |
 | "не засыпай N часов / до вечера" | `awake.sh for <minutes>`, then `on-ping.sh hold-done` and follow it |
 | "не засыпай вообще / пока не скажу" | `awake.sh forever`, then `on-ping.sh hold-done` and follow it |
+| "после ответа держись N минут" | `awake.sh turn N` (default 5; `turn 0` = no hold after ordinary turns) |
 | "можешь спать" | `awake.sh sleep` (the current background sleep just runs out) |
 | "какие настройки?" | `awake.sh show` + `list_triggers` |
 
