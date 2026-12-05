@@ -28,7 +28,7 @@ Mode "default" = what the web UI calls **Accept edits** (`permission_mode: defau
 | `send_later` | **held** | passes with allow rule | lab probe + perm-test |
 | `add_repo` (even `read`) | **held** | passes with allow rule | lab probe |
 | `unarchive_session` | **held** | passed | main session events 07:32 / 07:34 |
-| `create_session`, `archive_session`, `send_message`, `interrupt_session` | passed (main session, default) | passed | main session |
+| `create_session`, `archive_session`, `send_message`, `interrupt_session` | passed in the web-started main session (default); **`send_message` was HELD in a child session in Accept edits** (2026-12-05 10:39) | passed | main session + statusline test |
 | `create_environment`, `update_environment`, `switch_environment`, `request_credential`, `request_computer_folder`, `confirm_repository_trust` | approval prompt **in every mode, by design** | same | tool docs; create_environment observed |
 
 \* Auto may still refuse a call by its own judgement (classifier); then the agent gets an error and continues — no hang.
