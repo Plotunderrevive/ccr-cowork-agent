@@ -25,7 +25,7 @@ Mode "default" = what the web UI calls **Accept edits** (`permission_mode: defau
 | `update_trigger` | **held** | passes with allow rule | lab probe |
 | `delete_trigger` | **held** | passes with allow rule | lab probe + main session |
 | `fire_trigger` | **held** | passes with allow rule | lab probe |
-| `send_later` | **held** | denied w/o rule; with rule: not yet tested (same family) | lab probe + perm-test |
+| `send_later` | **held** | passes with allow rule | lab probe + perm-test |
 | `add_repo` (even `read`) | **held** | passes with allow rule | lab probe |
 | `unarchive_session` | **held** | passed | main session events 07:32 / 07:34 |
 | `create_session`, `archive_session`, `send_message`, `interrupt_session` | passed (main session, default) | passed | main session |
@@ -52,6 +52,10 @@ Other facts:
   — create/update/delete/fire_trigger, add_repo all reached the server (got its validation errors / succeeded).
 - So the target setup = **Auto + our allow list**: the agent does everything itself without prompts. Only the
   environment tools still ask (by platform design) — perm-gate denies them so nothing hangs.
+- **Control probe (neutral prompt, `own_initiative`, no owner framing) — same result.** All 6 calls (incl.
+  send_later, which created a real reminder) show `permission_decision: {decision: accept, reason_type: rule,
+  source: user_permanent}` in the session events: the **allow rule decides, the classifier is not even asked**.
+  Without the rule: `reason_type: classifier` → often denied.
 - An agent will not add allow rules to its own settings on request of a message it didn't get from a human
   (verified) — the rules must come from the environment setup.
 
