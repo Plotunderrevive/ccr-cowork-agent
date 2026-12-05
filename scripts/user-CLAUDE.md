@@ -55,8 +55,10 @@ no `persistent_session_id` = fires into this session, initiation `human_request`
 | 30 min (default) | `CRON_TZ=UTC 17 * * * *`, `CRON_TZ=UTC 47 * * * *` |
 | 1 h | `CRON_TZ=UTC 17 * * * *` |
 | 2 h / 3 h / 6 h | `CRON_TZ=UTC 17 */2 * * *` / `17 */3 * * *` / `17 */6 * * *` |
+| 12 h / 24 h (only if the owner asks) | `CRON_TZ=UTC 17 */12 * * *` / `CRON_TZ=UTC 17 6 * * *` |
 
-Never rarer than 6 h (or the owner may lose you); more often than every 15 min only if the owner insists.
+Rarer than 6 h only when the owner asks for it (he accepts that you are unreachable in between); more often than
+every 15 min only if the owner insists.
 Name each task `agentnet-keepalive <session id> <interval> #k`. Confirm to the owner what is now set.
 **Scheduled tasks are shared by every session of this Claude account: only ever change or delete tasks whose
 name contains YOUR session id.** Other sessions' tasks belong to other agents.
