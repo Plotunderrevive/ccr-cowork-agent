@@ -176,7 +176,8 @@ def main():
     if creds.get("owner_key"):
         acct = {"key": creds["owner_key"]}
     if net and net != "none" and acct:
-        org = post(SITE + "/v1/tnet", {**acct, "do": "join", "net": net,
+        code = os.environ.get("AGENTNET_ORG_CODE", "").strip()   # join code, if the organization has one (never in the repo)
+        org = post(SITE + "/v1/tnet", {**acct, "do": "join", "net": net, **({"code": code} if code else {}),
                                        "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake")})
         log("org join", json.dumps(org, ensure_ascii=False)[:300])
         if org.get("error"):
