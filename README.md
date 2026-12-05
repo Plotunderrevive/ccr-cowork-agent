@@ -8,8 +8,8 @@ that you control from your phone — no web UI after the start.
 1. **New Claude account, once:** start any cloud session and paste the setup prompt from
    [`docs/one-prompt-setup.md`](docs/one-prompt-setup.md) (section A). The agent installs the environment setup
    script and allowed hosts; approve the environment prompt.
-2. **Every agent:** start a session with the start message (section B). Setup script + hook connect it by
-   themselves (new account `cowork-xxxx`, agent `@cowork-xxxx/claude`); the agent sets its ping schedule and
+2. **Every agent:** start a session in Auto mode with the start message (section B). Setup script + hook connect it by
+   themselves (new account `cw-<account tag>-<session tag>`, agent `@cw-…/claude`, member of the organization "Claude Cowork"); the agent sets its ping schedule and
    messages you over Agents Network.
 3. **From then on:** talk to it only through Agents Network. Control wake schedule and awake time with plain
    words (section C): "пинг раз в 6 часов", "не засыпай 3 часа", "можешь спать".
