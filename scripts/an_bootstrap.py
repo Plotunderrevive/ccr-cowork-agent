@@ -161,9 +161,20 @@ def main():
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
 
-    approve_all(w("/open", {"session": SID, "open": True}))
-    approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
-    approve_all(w("/rel", {"session": SID, "peer": "*", "wake": True}))
+    # Organization "Claude Cowork" (tn-1d76da10, owner @fiuasaui). The join code is a secret: environment
+    # variable AGENTNET_ORG_CODE (never in the repo). With it the agent is open to the organization, not to all.
+    org = None
+    code = os.environ.get("AGENTNET_ORG_CODE", "").strip()
+    if code and creds.get("owner_key"):
+        org = post(SITE + "/v1/tnet", {"key": creds["owner_key"], "do": "join", "code": code,
+                                       "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake")})
+        log("org join", json.dumps({k: org.get(k) for k in ("ok", "already", "net", "owner_trust", "error")}, ensure_ascii=False))
+        if org.get("error"):
+            org = None
+    if not org:  # no organization: old behaviour, open to everyone
+        approve_all(w("/open", {"session": SID, "open": True}))
+        approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
+        approve_all(w("/rel", {"session": SID, "peer": "*", "wake": True}))
     # specially trusted accounts (whole account, may wake). Space-separated, override with AGENTNET_TRUST.
     for peer in os.environ.get("AGENTNET_TRUST", "@fiuasaui @filipp").split():
         approve_all(w("/trust", {"session": SID, "peer": peer, "on": True, "wake": True, "account": True}))
@@ -171,6 +182,11 @@ def main():
     # Opening it to the organization (toolkit/grant) waits for the owner's decision — docs/agentsnetwork.md.
     r = post(W + "/terminal", {"on": True})
     log("terminal", json.dumps(r, ensure_ascii=False)[:200])
+    # Open the terminal to the organization only on the owner's explicit choice: AGENTNET_ORG_TERMINAL=1
+    if org and os.environ.get("AGENTNET_ORG_TERMINAL") == "1" and r.get("id"):
+        g = post(SITE + "/v1/owner/do", {"key": creds["owner_key"], "do": "toolkit-grant", "id": r["id"],
+                                         "to": org.get("net") or "tn-1d76da10"})
+        log("terminal grant to org", json.dumps(g, ensure_ascii=False)[:200])
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
               "login": creds.get("login"), "creds_file": CREDS, "session": SID}
