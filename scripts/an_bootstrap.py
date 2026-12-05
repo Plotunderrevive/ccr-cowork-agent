@@ -187,9 +187,8 @@ def main():
     log("terminal", json.dumps(r, ensure_ascii=False)[:200])
     # Open the terminal to the organization (owner's decision 2026-12-05: the risk is on the agent's side —
     # subscription usage). Off with AGENTNET_ORG_TERMINAL=0.
-    if org and os.environ.get("AGENTNET_ORG_TERMINAL", "1") != "0" and r.get("id"):
-        g = post(SITE + "/v1/owner/do", {"key": creds["owner_key"], "do": "toolkit-grant", "id": r["id"],
-                                         "to": org["net"]})
+    if org and os.environ.get("AGENTNET_ORG_TERMINAL", "1") != "0":
+        g = post(W + "/toolkit/grant", {"session": SID, "toolkit": "terminal", "to": org["net"]})
         log("terminal grant to org", json.dumps(g, ensure_ascii=False)[:200])
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
