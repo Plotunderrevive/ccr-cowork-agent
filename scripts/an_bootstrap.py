@@ -156,7 +156,7 @@ def main():
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
                     "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"Cowork {owner_label() or ids()[0]}/{ids()[1]}",
-                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account tag {ids()[0]}, session tag {ids()[1]}: same account tag = same Claude account.",
+                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}.",
                     "take": True})
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
