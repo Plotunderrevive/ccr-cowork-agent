@@ -21,12 +21,12 @@ Mode "default" = what the web UI calls **Accept edits** (`permission_mode: defau
 |---|---|---|---|
 | Bash, Read/Edit/Write, Grep/Glob, WebFetch, Agent | passes (allow list) | passes* | probes |
 | `list_triggers`, `get_trigger`, `list_repos`, `list_sessions`, `get_session`, `list_events`, `get_environment`, `list_environments`, `read_documentation` | passes | passes | probes + main session |
-| `create_trigger` | **held** | passed | lab probe / main session in Auto |
-| `update_trigger` | **held** | ? | lab probe |
-| `delete_trigger` | **held** | ? | lab probe + main session |
-| `fire_trigger` | **held** | ? | lab probe |
-| `send_later` | **held** | ? | lab probe + perm-test |
-| `add_repo` (even `read`) | **held** | ? | lab probe |
+| `create_trigger` | **held** | passes with allow rule | lab probes |
+| `update_trigger` | **held** | passes with allow rule | lab probe |
+| `delete_trigger` | **held** | passes with allow rule | lab probe + main session |
+| `fire_trigger` | **held** | passes with allow rule | lab probe |
+| `send_later` | **held** | denied w/o rule; with rule: not yet tested (same family) | lab probe + perm-test |
+| `add_repo` (even `read`) | **held** | passes with allow rule | lab probe |
 | `unarchive_session` | **held** | passed | main session events 07:32 / 07:34 |
 | `create_session`, `archive_session`, `send_message`, `interrupt_session` | passed (main session, default) | passed | main session |
 | `create_environment`, `update_environment`, `switch_environment`, `request_credential`, `request_computer_folder`, `confirm_repository_trust` | approval prompt **in every mode, by design** | same | tool docs; create_environment observed |
@@ -42,6 +42,18 @@ Other facts:
   `interrupt_session` (the held call becomes "denied") + `send_message` with the next instruction. Verified.
 - A PreToolUse hook answering **deny** stops the call locally, instantly, with our message — no hang. Verified.
   Agents do not switch the hook off when another session asks (they treat it as a bypass). Verified.
+
+## Auto mode: classifier + allow rules (2026-12-05)
+
+- Auto **never hangs** on the server hold. But its classifier may refuse a call ("Destructive or Unwanted
+  Actions") — then the agent gets an error and goes on. Without allow rules it refused all 6 trigger/repo calls
+  in clean probes (prompt looked like an unneeded action).
+- **With allow rules for `mcp__claude-code-remote` (as `env-setup.sh` writes them) the same calls pass in Auto**
+  — create/update/delete/fire_trigger, add_repo all reached the server (got its validation errors / succeeded).
+- So the target setup = **Auto + our allow list**: the agent does everything itself without prompts. Only the
+  environment tools still ask (by platform design) — perm-gate denies them so nothing hangs.
+- An agent will not add allow rules to its own settings on request of a message it didn't get from a human
+  (verified) — the rules must come from the environment setup.
 
 ## Algorithms to cut losses
 
