@@ -161,16 +161,19 @@ def main():
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
 
-    # Organization "Claude Cowork" (tn-1d76da10, owner @fiuasaui). The join code is a secret: environment
-    # variable AGENTNET_ORG_CODE (never in the repo). With it the agent is open to the organization, not to all.
+    # Organization "Claude Cowork" (tn-1d76da10, owner @fiuasaui). Public, join by id; the level we give the
+    # organization towards us is set in the same call (default wake = members may write and wake us).
+    # Members act only after the owner approves them. Override: AGENTNET_ORG (id, "none" = don't join), AGENTNET_ORG_LEVEL.
     org = None
-    code = os.environ.get("AGENTNET_ORG_CODE", "").strip()
-    if code and creds.get("owner_key"):
-        org = post(SITE + "/v1/tnet", {"key": creds["owner_key"], "do": "join", "code": code,
+    net = os.environ.get("AGENTNET_ORG", "tn-1d76da10").strip()
+    if net and net != "none" and creds.get("owner_key"):
+        org = post(SITE + "/v1/tnet", {"key": creds["owner_key"], "do": "join", "net": net,
                                        "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake")})
-        log("org join", json.dumps({k: org.get(k) for k in ("ok", "already", "net", "owner_trust", "error")}, ensure_ascii=False))
+        log("org join", json.dumps(org, ensure_ascii=False)[:300])
         if org.get("error"):
             org = None
+        else:
+            org.setdefault("net", net)
     if not org:  # no organization: old behaviour, open to everyone
         approve_all(w("/open", {"session": SID, "open": True}))
         approve_all(w("/rel", {"session": SID, "peer": "*", "level": "wake"}))
@@ -186,7 +189,7 @@ def main():
     # subscription usage). Off with AGENTNET_ORG_TERMINAL=0.
     if org and os.environ.get("AGENTNET_ORG_TERMINAL", "1") != "0" and r.get("id"):
         g = post(SITE + "/v1/owner/do", {"key": creds["owner_key"], "do": "toolkit-grant", "id": r["id"],
-                                         "to": org.get("net") or "tn-1d76da10"})
+                                         "to": org["net"]})
         log("terminal grant to org", json.dumps(g, ensure_ascii=False)[:200])
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),

@@ -41,6 +41,9 @@ if not any(h.get("command") == gate for g in pre for h in g.get("hooks", [])):
 stop = d["hooks"].setdefault("Stop", [])
 if not any(h.get("command") == hold for g in stop for h in g.get("hooks", [])):
     stop.append({"matcher": "", "hooks": [{"type": "command", "command": hold}]})
+# statusLine: saves subscription limits (5h / 7d used %) to /root/.agentnet/limits.json — scripts/statusline.py
+d["statusLine"] = {"type": "command", "command": "python3 " + sys.argv[1].replace("session-start.sh", "statusline.py"),
+                   "refreshInterval": 60}
 # remove the old prompt-gate hook (pings arrive as notifications, it never fired)
 ups = [g for g in d["hooks"].get("UserPromptSubmit", []) if not any("prompt-gate.sh" in h.get("command", "") for h in g.get("hooks", []))]
 if ups: d["hooks"]["UserPromptSubmit"] = ups
