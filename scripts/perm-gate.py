@@ -55,6 +55,15 @@ def main():
         pass
     if tool not in GATED | ALWAYS or override == "off":
         return
+    # Only gate Cowork agent sessions (joined by the SessionStart hook, status.json names this session).
+    # A session where env-setup.sh was merely run (the installer on a fresh account) installs these hooks
+    # mid-session; it never ran SessionStart, its owner is at the web UI — leave it alone.
+    try:
+        agent = json.load(open(os.path.join(HOME, "status.json"))).get("session") == d.get("session_id")
+    except (OSError, ValueError):
+        agent = False
+    if not agent and not os.path.exists(os.path.join(HOME, "gate-open-until")):
+        return
     try:  # written by session-start.sh on a fresh start: owner is in the web UI and can click
         owner_present = time.time() < float(open(os.path.join(HOME, "gate-open-until")).read())
     except (OSError, ValueError):

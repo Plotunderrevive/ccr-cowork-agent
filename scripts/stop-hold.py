@@ -66,6 +66,11 @@ def main():
         n = 5
     if n <= 0 or d.get("stop_hook_active"):
         return
+    try:  # only Cowork agent sessions (see perm-gate.py): not the installer that just ran env-setup.sh
+        if json.load(open(os.path.join(HOME, "status.json"))).get("session") != d.get("session_id"):
+            return
+    except (OSError, ValueError):
+        return
     if "<task-notification>" in last_user_text(d.get("transcript_path", "")):
         log("skip: background event turn")
         return
