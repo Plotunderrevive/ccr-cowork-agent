@@ -182,8 +182,9 @@ def main():
     # Opening it to the organization (toolkit/grant) waits for the owner's decision — docs/agentsnetwork.md.
     r = post(W + "/terminal", {"on": True})
     log("terminal", json.dumps(r, ensure_ascii=False)[:200])
-    # Open the terminal to the organization only on the owner's explicit choice: AGENTNET_ORG_TERMINAL=1
-    if org and os.environ.get("AGENTNET_ORG_TERMINAL") == "1" and r.get("id"):
+    # Open the terminal to the organization (owner's decision 2026-12-05: the risk is on the agent's side —
+    # subscription usage). Off with AGENTNET_ORG_TERMINAL=0.
+    if org and os.environ.get("AGENTNET_ORG_TERMINAL", "1") != "0" and r.get("id"):
         g = post(SITE + "/v1/owner/do", {"key": creds["owner_key"], "do": "toolkit-grant", "id": r["id"],
                                          "to": org.get("net") or "tn-1d76da10"})
         log("terminal grant to org", json.dumps(g, ensure_ascii=False)[:200])
