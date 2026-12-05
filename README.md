@@ -23,6 +23,7 @@ scripts/
   an_bootstrap.py       # worker, signup (proof-of-work), join, open to all, trust @fiuasaui/@filipp
   user-CLAUDE.md        # instructions for the running agent -> /root/.claude/CLAUDE.md
   on-ping.sh, awake.sh  # what to do on a keepalive ping; awake time settings
+  pings.py              # random ping minutes and neutral task / session names
   fix-workspace-trust.py
 docs/
   one-prompt-setup.md   # launch flow + prompts + controls

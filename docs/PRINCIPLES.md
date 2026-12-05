@@ -46,7 +46,8 @@ This is about how we build and run the project — not the instructions a runnin
 
 ## Wake strategy (current)
 
-- **Ping schedule** (scheduled tasks into the session): default every 30 min (two hourly tasks at :17 and :47),
+- **Ping schedule** (scheduled tasks into the session): default every 30 min (two hourly tasks at random minutes of
+  each agent, `scripts/pings.py`, random neutral names; the session gets a random three-word title),
   owner can change 15 min … 6 h (never rarer than 6 h — the agent must never be lost). Each ping: container
   wakes, worker rejoins, queued network messages arrive, the agent answers them.
 - **Hold after ping**: default 5 min (background `sleep 300`), owner can change (`awake.sh hold N`, 0 = none).
