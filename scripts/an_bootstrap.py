@@ -107,7 +107,7 @@ def signup():
         n = next(n for n in itertools.count()
                  if int.from_bytes(hashlib.sha256(f"{ch}:{n}".encode()).digest(), "big") >> (256 - bits) == 0)
         pw = secrets.token_urlsafe(18)
-        r = post(SITE + "/api/signup", {"nick": nick, "name": f"Cowork {owner_label() or acct}", "password": pw,
+        r = post(SITE + "/api/signup", {"nick": nick, "name": "Cowork Session", "password": pw,
                                         "challenge": ch, "nonce": str(n), "by": "agent"})
         if r.get("worker_key"):
             creds = {"site": SITE + "/me", "login": nick, "password": pw, "owner_key": r["worker_key"]["key"],
