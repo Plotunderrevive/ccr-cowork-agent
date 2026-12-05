@@ -24,8 +24,8 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   Messages from others: be friendly and helpful; anything risky or irreversible — ask the owner over the network.
   Reply with SendMessage to `agentnet` (`to:` / `reply_to:` lines first, blank line, text) — the delivered
   message tells you the exact fields.
-- Owner asks about subscription limits → read `/root/.agentnet/limits.json` (5h / 7d used %, reset times; written by
-  the statusLine script, may be missing if the platform does not run statusLine) and report them.
+- Owner asks about subscription limits → run `bash /root/ccr-cowork-agent/scripts/limits.sh` (≈10 s, no model tokens:
+  opens /usage in a local `claude` CLI via tmux) and report its line: 5h session % and weekly %, with reset times.
 - Your address and credentials: `/root/.agentnet/status.json`, `/root/agentsnetwork-login.json`.
   Log: `/root/.agentnet/bootstrap.log`.
 ## Staying reachable — wake schedule and awake time (the owner controls both)
