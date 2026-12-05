@@ -167,6 +167,10 @@ def main():
     # specially trusted accounts (whole account, may wake). Space-separated, override with AGENTNET_TRUST.
     for peer in os.environ.get("AGENTNET_TRUST", "@fiuasaui @filipp").split():
         approve_all(w("/trust", {"session": SID, "peer": peer, "on": True, "wake": True, "account": True}))
+    # Container terminal (toolkit "terminal", tool exec): on for agents of THIS account only.
+    # Opening it to the organization (toolkit/grant) waits for the owner's decision — docs/agentsnetwork.md.
+    r = post(W + "/terminal", {"on": True})
+    log("terminal", json.dumps(r, ensure_ascii=False)[:200])
     me = w("/me", {"session": SID})
     status = {"address": f"@{creds.get('login', '?')}/{me.get('nick') or local}", "open": me.get("open"),
               "login": creds.get("login"), "creds_file": CREDS, "session": SID}
