@@ -13,6 +13,10 @@ mkdir -p /root/.agentnet
 if printf '%s' "$IN" | grep -q '"source" *: *"startup"'; then
   echo $(( $(date +%s) + 900 )) > /root/.agentnet/gate-open-until
 fi
+# /tmp survives container restarts but PIDs start over: a stale /tmp/agentnet-<pid>.sock makes the agentnet peer
+# (ghost.py, binds that name) crash with "Address already in use". Remove sockets of dead processes.
+for f in /tmp/agentnet-*.sock; do [ -e "$f" ] || continue; p="${f##*-}"; p="${p%.sock}"
+  if ! { kill -0 "$p" 2>/dev/null && grep -q ghost.py "/proc/$p/cmdline" 2>/dev/null; }; then rm -f "$f"; fi; done
 python3 "$REPO_DIR/scripts/fix-workspace-trust.py" "$PWD" /home/user >/dev/null 2>&1
 (
   # The environment caches the setup script result (checkpoint), so repo updates would never
