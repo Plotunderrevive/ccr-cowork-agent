@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Subscription limits (5h session %, weekly %) of this Claude account, without a model turn:
 # starts the local `claude` CLI in tmux, opens /usage, scrapes the screen, quits.
+# AGENTNET_SKIP=1: the helper CLI must not run the Agents Network bootstrap (it would take over the agent).
 # Output: one line "5h 31% (resets …) · week 28% (resets …)"; JSON saved to /root/.agentnet/limits.json.
 set -u
 S=anlimits$$; D=/root/.agentnet/limits-cli; mkdir -p "$D"
@@ -14,7 +15,7 @@ d.setdefault("projects",{}).setdefault(sys.argv[1],{})["hasTrustDialogAccepted"]
 d["hasCompletedOnboarding"]=True; d.setdefault("theme","dark")
 json.dump(d,open(p,"w"),indent=2)
 PY
-tmux new-session -d -s "$S" -x 200 -y 50 "cd $D && claude"
+tmux new-session -d -s "$S" -x 200 -y 50 "cd $D && AGENTNET_SKIP=1 claude"
 cap(){ tmux capture-pane -pt "$S"; }
 for i in $(seq 1 60); do cap | grep -q "for shortcuts\|❯" && break; cap | grep -q "Press Enter\|Enter to confirm" && tmux send-keys -t "$S" Enter; sleep 0.5; done
 tmux send-keys -t "$S" "/usage"; tmux send-keys -t "$S" Enter

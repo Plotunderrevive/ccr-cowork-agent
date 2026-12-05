@@ -4,6 +4,8 @@
 # session in the container, with or without a repository). Runs on every start / wake. Idempotent.
 # Returns at once; the work runs in the background. Log: /root/.agentnet/bootstrap.log
 IN="$(cat 2>/dev/null)"
+# A helper `claude` started inside this container (limits.sh, `claude -p`) must not take over the agent.
+if [ "${AGENTNET_SKIP:-}" = 1 ]; then echo '{}'; exit 0; fi
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # Fresh start (not a wake/resume): the owner is in the web UI right now and can click approvals.
 # Open the perm-gate for 15 min so first-turn gated calls (ping schedule) show the prompt instead of a denial.

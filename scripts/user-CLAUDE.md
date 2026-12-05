@@ -26,6 +26,7 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   message tells you the exact fields.
 - Owner asks about subscription limits → run `bash /root/ccr-cowork-agent/scripts/limits.sh` (≈10 s, no model tokens:
   opens /usage in a local `claude` CLI via tmux) and report its line: 5h session % and weekly %, with reset times.
+  Starting `claude` yourself in this container: always as `AGENTNET_SKIP=1 claude …`, or it takes over your network agent.
 - Your address and credentials: `/root/.agentnet/status.json`, `/root/agentsnetwork-login.json`.
   Log: `/root/.agentnet/bootstrap.log`.
 ## Staying reachable — wake schedule and awake time (the owner controls both)

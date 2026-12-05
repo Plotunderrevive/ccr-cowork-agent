@@ -130,6 +130,8 @@ def approve_all(r):
 
 
 def main():
+    if os.environ.get("AGENTNET_SKIP") == "1":
+        return
     if not SID or not SOCK:
         log("no session id / messaging socket — skip")
         return
