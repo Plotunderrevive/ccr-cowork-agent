@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: never let an unattended agent hang on a server-held approval.
+
+Some claude-code-remote calls are gated by the session service (held_by_session_service,
+no "always allow", local allow rules ignored). Outside Auto mode they wait for a click in
+the web UI forever — and after start nobody has the web UI. This hook denies them up front
+with a clear reason, so the agent keeps working and asks the owner over Agents Network.
+In Auto mode it does nothing (Auto lets these calls through).
+
+Test override: /root/.agentnet/perm-gate.json {"mode": "deny" | "allow" | "off"}
+  deny  — deny listed tools in every mode; allow — answer "allow" (does it beat the server hold?);
+  off   — do nothing. Log: /root/.agentnet/perm-gate.log
+"""
+import json, os, sys, time
+
+HOME = "/root/.agentnet"
+P = "mcp__claude-code-remote__"
+# Verified to hang outside Auto (2026-12-05): send_later, delete_trigger, unarchive_session.
+# The rest change account/meta state and are assumed to be gated the same way until tested.
+GATED = {P + t for t in (
+    "send_later", "create_trigger", "update_trigger", "delete_trigger", "fire_trigger",
+    "create_session", "archive_session", "unarchive_session", "interrupt_session",
+    "set_session_title", "set_session_tags", "send_message",
+    "create_environment", "update_environment", "switch_environment",
+    "request_credential", "request_computer_folder", "confirm_repository_trust",
+    "add_repo", "watch_url", "unwatch_url",
+)}
+
+
+def out(decision, reason):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                             "permissionDecision": decision,
+                                             "permissionDecisionReason": reason}}, ensure_ascii=False))
+
+
+def main():
+    try:
+        d = json.load(sys.stdin)
+    except ValueError:
+        return
+    tool, mode = d.get("tool_name", ""), d.get("permission_mode", "")
+    try:
+        override = json.load(open(os.path.join(HOME, "perm-gate.json"))).get("mode")
+    except (OSError, ValueError):
+        override = None
+    try:
+        os.makedirs(HOME, exist_ok=True)
+        with open(os.path.join(HOME, "perm-gate.log"), "a") as f:
+            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} tool={tool} mode={mode} override={override}\n")
+    except OSError:
+        pass
+    if tool not in GATED or override == "off":
+        return
+    if override == "allow":
+        out("allow", "perm-gate test: allow")
+    elif override == "deny" or mode != "auto":
+        out("deny", f"{tool} needs a manual click in the web UI in '{mode}' mode and would hang this "
+                    "unattended session. Not called. Ask the owner over Agents Network to switch the "
+                    "session to Auto, or to do it by hand.")
+
+
+if __name__ == "__main__":
+    main()

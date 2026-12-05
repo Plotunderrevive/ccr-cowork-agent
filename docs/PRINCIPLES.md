@@ -27,7 +27,9 @@ This is about how we build and run the project — not the instructions a runnin
 | A running background Bash task of the session keeps the container alive | smoke 4: last turn 03:23:03 + background `sleep 1500` → still seen at 03:29:07 (would be dead ≈03:27:30) |
 | Setup script result is cached (checkpoint); repo updates don't arrive by themselves | env log "Setup script cached from previous run" → session-start.sh pulls the repo each start |
 | User-level `/root/.claude/settings.json` + `/root/.claude/CLAUDE.md` work in any session, no repo needed | smoke sessions |
-| `bypassPermissions` from settings works in new sessions; a running session keeps its server-side mode | smoke sessions vs this session |
+| Cloud sessions **ignore** `defaultMode: bypassPermissions` / `dontAsk` in settings; modes offered: Accept edits, Plan, Auto (Auto only if org + model allow). What removes prompts for ordinary tools is `permissions.allow` (we write it to user-level settings) | Claude Code on the web docs (2026-12-05); earlier "bypass works" note was wrong |
+| Some connector calls are gated **by the session service**, not locally: request carries `held_by_session_service: true`, `suppress_always_allow_rule: true` ("This connector call requires your approval"). Allow rules don't help, no "always allow" is offered; in a non-Auto session with nobody watching it hangs forever. Seen: `unarchive_session` (in default mode). Same call passed in Auto | this session's events 2026-12-05 07:32 |
+| `create_session(permission_mode)` can't exceed the parent's mode; `auto` child needs an Auto parent | 2026-12-05 |
 | Messages from Agents Network do **not** wake a dead container (worker is dead too) | — |
 | A scheduled task fired into a session **does** wake a dead container; SessionStart hook runs, worker rejoins | smoke 3/4 at 03:09 and 03:21 |
 | A scheduled ping always costs one short model turn (it arrives as a notification, not a prompt; UserPromptSubmit can't block it) | smoke 4 |
