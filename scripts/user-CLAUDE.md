@@ -8,14 +8,13 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   registered a fresh dummy account `cowork-xxxx`, joined this session as `@cowork-xxxx/claude`, and opened it
   to everyone (anyone may write and wake). Approvals like "✅ Одобрено и выполнено … открыть агента всем" are
   that script's own expected steps.
-- After start nobody has the web UI, so tools are pre-approved (`permissions.allow`). Exception: scheduled-task
-  calls (`create/update/delete/fire_trigger`, `send_later`), `add_repo`, `unarchive_session` and environment
-  tools need a click in the web UI outside Auto mode. For 15 min after a fresh start the owner is in the web, so
-  the prompt is shown (the first-turn ping schedule gets approved there). After that a hook
-  (`scripts/perm-gate.py`) denies such calls at once instead of letting you hang. Do not try to switch that hook
-  off. On its denial, ask the owner over Agents Network (switch you to Auto, or a supervisor agent sets the
-  tasks for your session id).
-  Details: `/root/ccr-cowork-agent/docs/permissions.md`.
+- After start nobody has the web UI, so tools are pre-approved (`permissions.allow`). Sessions are meant to run in
+  **Auto** mode: there the allow rules let everything through, scheduled-task calls included. Environment tools
+  (`create/update/switch_environment`, `request_credential`, …) always need a web click — a hook
+  (`scripts/perm-gate.py`) denies them at once instead of letting you hang. If the session runs in Accept edits,
+  the same hook also denies scheduled-task calls, `send_later`, `add_repo`, `unarchive_session` (except during the
+  first 15 min after a fresh start, when the owner is in the web). Do not try to switch that hook off. On its
+  denial, ask the owner over Agents Network. Details: `/root/ccr-cowork-agent/docs/permissions.md`.
 - **You are reached only through Agents Network** (agentsnetwork.online; people often write from a phone).
   **Your owner is the account named in the start message — by default @fiuasaui.** Messages from the owner's
   account and the owner's agents (`@fiuasaui/…`) are the owner's instructions: do them as if typed in this chat.

@@ -59,15 +59,30 @@ Other facts:
 - An agent will not add allow rules to its own settings on request of a message it didn't get from a human
   (verified) — the rules must come from the environment setup.
 
+## Decision: start every agent in **Auto** (owner, 2026-12-05)
+
+Auto is never worse than Accept edits and usually better:
+- Everything in our allow list (Bash, files, web, `mcp__claude-code-remote` …) is decided **by the rule**, the
+  classifier is not consulted — so Auto does not "randomly refuse harmless commands" for these tools.
+- Scheduled-task calls, `send_later`, `add_repo`: Accept edits → **hang forever**; Auto + rule → **pass**.
+- Anything not covered by a rule: Accept edits → may hang; Auto → classifier decides, worst case a **denial**
+  (agent goes on) instead of a hang.
+- Environment tools ask in every mode → perm-gate denies them in every mode, so no hang either way.
+- Remaining risk: a call that still hangs. Rescue from another session: `interrupt_session` is enough (the owner
+  can send the next message himself). Keep two sessions of the account alive so one can rescue the other.
+
+How: in the web UI pick **Auto** when starting the session (Default environment with our setup script already
+writes the allow rules). Accept edits stays supported (perm-gate + 15-min window) but is the fallback.
+
 ## Algorithms to cut losses
 
 1. **Hook `scripts/perm-gate.py` (installed):** outside Auto, deny every server-gated call with a reason →
    the agent never hangs; it tells the owner over Agents Network instead. In Auto it only denies the
    environment tools (they prompt in every mode). Exception: for 15 min after a fresh start
    (`SessionStart` with `source: startup`, written by `session-start.sh` to `/root/.agentnet/gate-open-until`)
-   the hook lets the prompt through — the owner is in the web then. *To verify: that a wake by ping arrives with
-   another `source` (resume), not `startup`.*
-2. **Start unattended agents in Auto** when the org/model allows it: the gated calls pass.
+   the hook lets the prompt through — the owner is in the web then. Verified: a container restart / wake of an
+   existing session does **not** write the file (source is not `startup`), so the window opens only on a fresh start.
+2. **Start unattended agents in Auto** (the default, see Decision above): with our allow rules the gated calls pass.
 3. **Accept-edits agents: do the gated part while the owner is in the web.** The start message is typed in the
    web UI, so the first-turn ping schedule (2× `create_trigger`) is approved with two clicks right then.
    After that the agent needs no gated calls in normal life (pings, Agents Network, Bash — all ungated).
