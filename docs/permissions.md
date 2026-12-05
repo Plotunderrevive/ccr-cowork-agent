@@ -1,0 +1,62 @@
+# Permissions in cloud sessions: what blocks, and how we avoid dead sessions
+
+Measured 2026-12-05 on clean probe sessions (environment `perm-lab`: no setup script, no hook, no Agents Network),
+Sonnet 5.5, plus events of the main session. Re-measure when the platform changes.
+
+## Two layers
+
+1. **Local (inside the container)** — Claude Code itself: permission mode, `permissions.allow`, hooks.
+   We control it fully (user-level `/root/.claude/settings.json`, written by `env-setup.sh`).
+2. **Server (session service)** — some `claude-code-remote` calls are *held by the session service* until a
+   human clicks in the web UI. Control request carries `held_by_session_service: true`,
+   `suppress_always_allow_rule: true` → only **Allow once / Deny**, no "always allow" anywhere.
+   Local allow rules, a hook answering `allow`, and settings `defaultMode: bypassPermissions` do **not** release it.
+   It is held **before** input validation (bogus ids hang too). It never times out (watched 6+ min).
+
+## Tool table
+
+Mode "default" = what the web UI calls **Accept edits** (`permission_mode: default`).
+
+| Tool | Accept edits | Auto | Source |
+|---|---|---|---|
+| Bash, Read/Edit/Write, Grep/Glob, WebFetch, Agent | passes (allow list) | passes* | probes |
+| `list_triggers`, `get_trigger`, `list_repos`, `list_sessions`, `get_session`, `list_events`, `get_environment`, `list_environments`, `read_documentation` | passes | passes | probes + main session |
+| `create_trigger` | **held** | passed | lab probe / main session in Auto |
+| `update_trigger` | **held** | ? | lab probe |
+| `delete_trigger` | **held** | ? | lab probe + main session |
+| `fire_trigger` | **held** | ? | lab probe |
+| `send_later` | **held** | ? | lab probe + perm-test |
+| `add_repo` (even `read`) | **held** | ? | lab probe |
+| `unarchive_session` | **held** | passed | main session events 07:32 / 07:34 |
+| `create_session`, `archive_session`, `send_message`, `interrupt_session` | passed (main session, default) | passed | main session |
+| `create_environment`, `update_environment`, `switch_environment`, `request_credential`, `request_computer_folder`, `confirm_repository_trust` | approval prompt **in every mode, by design** | same | tool docs; create_environment observed |
+
+\* Auto may still refuse a call by its own judgement (classifier); then the agent gets an error and continues — no hang.
+Child sessions created via `create_session` only get a subset of remote tools (list/create/update/delete/fire
+trigger, send_later, add_repo, list_repos); `create_session`/`archive_session`/`send_message` etc. exist only in
+sessions started from the web.
+
+Other facts:
+- `create_session(permission_mode)` can't exceed the parent's mode; `auto` needs an Auto parent.
+- A blocked session (`status_bucket: BLOCKED`, "Waiting on permission") is **rescued** by
+  `interrupt_session` (the held call becomes "denied") + `send_message` with the next instruction. Verified.
+- A PreToolUse hook answering **deny** stops the call locally, instantly, with our message — no hang. Verified.
+  Agents do not switch the hook off when another session asks (they treat it as a bypass). Verified.
+
+## Algorithms to cut losses
+
+1. **Hook `scripts/perm-gate.py` (installed):** outside Auto, deny every server-gated call with a reason →
+   the agent never hangs; it tells the owner over Agents Network instead. In Auto it only denies the
+   environment tools (they prompt in every mode). Exception: for 15 min after a fresh start
+   (`SessionStart` with `source: startup`, written by `session-start.sh` to `/root/.agentnet/gate-open-until`)
+   the hook lets the prompt through — the owner is in the web then. *To verify: that a wake by ping arrives with
+   another `source` (resume), not `startup`.*
+2. **Start unattended agents in Auto** when the org/model allows it: the gated calls pass.
+3. **Accept-edits agents: do the gated part while the owner is in the web.** The start message is typed in the
+   web UI, so the first-turn ping schedule (2× `create_trigger`) is approved with two clicks right then.
+   After that the agent needs no gated calls in normal life (pings, Agents Network, Bash — all ungated).
+4. **Supervisor does the gated calls for others.** One Auto session (e.g. @george/george) creates/changes ping
+   tasks for any agent of the account via `persistent_session_id`, so worker agents never call them.
+5. **Supervisor rescues stuck sessions:** poll `list_sessions` for `BLOCKED` + "Waiting on permission" →
+   `interrupt_session` → `send_message` "skipped X, continue / report to owner".
+6. **Never archive an agent that must be woken** — the scheduler can't reach archived sessions.

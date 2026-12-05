@@ -3,8 +3,14 @@
 # Installed into /root/.claude/settings.json by scripts/env-setup.sh (user-level: applies to every
 # session in the container, with or without a repository). Runs on every start / wake. Idempotent.
 # Returns at once; the work runs in the background. Log: /root/.agentnet/bootstrap.log
-cat >/dev/null 2>&1 || true
+IN="$(cat 2>/dev/null)"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# Fresh start (not a wake/resume): the owner is in the web UI right now and can click approvals.
+# Open the perm-gate for 15 min so first-turn gated calls (ping schedule) show the prompt instead of a denial.
+mkdir -p /root/.agentnet
+if printf '%s' "$IN" | grep -q '"source" *: *"startup"'; then
+  echo $(( $(date +%s) + 900 )) > /root/.agentnet/gate-open-until
+fi
 python3 "$REPO_DIR/scripts/fix-workspace-trust.py" "$PWD" /home/user >/dev/null 2>&1
 (
   # The environment caches the setup script result (checkpoint), so repo updates would never

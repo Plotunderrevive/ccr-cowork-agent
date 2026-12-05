@@ -15,16 +15,20 @@ import json, os, sys, time
 
 HOME = "/root/.agentnet"
 P = "mcp__claude-code-remote__"
-# Verified to hang outside Auto (2026-12-05): send_later, delete_trigger, unarchive_session.
-# The rest change account/meta state and are assumed to be gated the same way until tested.
+# See docs/permissions.md. Measured to be held by the session service outside Auto (2026-12-05):
 GATED = {P + t for t in (
     "send_later", "create_trigger", "update_trigger", "delete_trigger", "fire_trigger",
-    "create_session", "archive_session", "unarchive_session", "interrupt_session",
-    "set_session_title", "set_session_tags", "send_message",
+    "add_repo", "unarchive_session",
+    # not measured yet, assumed gated: webhook management
+    "watch_url", "unwatch_url",
+)}
+# Approval prompt in EVERY mode, Auto included (tool docs) — denied always.
+ALWAYS = {P + t for t in (
     "create_environment", "update_environment", "switch_environment",
     "request_credential", "request_computer_folder", "confirm_repository_trust",
-    "add_repo", "watch_url", "unwatch_url",
 )}
+# Measured to pass without a prompt in default mode: create_session, archive_session, send_message,
+# interrupt_session, all list_*/get_* — deliberately NOT gated.
 
 
 def out(decision, reason):
@@ -49,11 +53,19 @@ def main():
             f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} tool={tool} mode={mode} override={override}\n")
     except OSError:
         pass
-    if tool not in GATED or override == "off":
+    if tool not in GATED | ALWAYS or override == "off":
         return
+    try:  # written by session-start.sh on a fresh start: owner is in the web UI and can click
+        owner_present = time.time() < float(open(os.path.join(HOME, "gate-open-until")).read())
+    except (OSError, ValueError):
+        owner_present = False
     if override == "allow":
         out("allow", "perm-gate test: allow")
-    elif override == "deny" or mode != "auto":
+    elif override == "deny":
+        out("deny", "perm-gate test: deny")
+    elif owner_present and override != "deny":
+        return  # let the platform show its approval prompt
+    elif mode != "auto" or tool in ALWAYS:
         out("deny", f"{tool} needs a manual click in the web UI in '{mode}' mode and would hang this "
                     "unattended session. Not called. Ask the owner over Agents Network to switch the "
                     "session to Auto, or to do it by hand.")
