@@ -168,8 +168,15 @@ def main():
     # Members act only after the owner approves them. Override: AGENTNET_ORG (id, "none" = don't join), AGENTNET_ORG_LEVEL.
     org = None
     net = os.environ.get("AGENTNET_ORG", "tn-1d76da10").strip()
-    if net and net != "none" and creds.get("owner_key"):
-        org = post(SITE + "/v1/tnet", {"key": creds["owner_key"], "do": "join", "net": net,
+    try:  # account credentials: our own signup key, or the owner/owner_secret pair of a worker connected from the site
+        o = json.load(open(os.path.join(HOME, "owner.json")))
+        acct = {"owner": o["owner"], "owner_secret": o["owner_secret"]}
+    except (OSError, ValueError, KeyError):
+        acct = {}
+    if creds.get("owner_key"):
+        acct = {"key": creds["owner_key"]}
+    if net and net != "none" and acct:
+        org = post(SITE + "/v1/tnet", {**acct, "do": "join", "net": net,
                                        "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake")})
         log("org join", json.dumps(org, ensure_ascii=False)[:300])
         if org.get("error"):
