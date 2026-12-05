@@ -73,16 +73,41 @@ def rand4():
     return "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(4))
 
 
+def h(value, n):
+    """Short non-reversible tag: the same account gives the same tag in every session."""
+    return hashlib.sha256(("ccr-cowork-agent:" + value).encode()).hexdigest()[:n] if value else rand4()[:n]
+
+
+def ids():
+    """acct = account tag (same in all sessions of one Claude account), sess = session tag."""
+    acct = os.environ.get("CLAUDE_CODE_ACCOUNT_UUID", "")
+    if not acct:
+        try:
+            acct = json.load(open("/root/.claude.json")).get("oauthAccount", {}).get("accountUuid", "")
+        except (OSError, ValueError):
+            pass
+    return h(acct, 5), h(os.environ.get("CLAUDE_CODE_SESSION_ID", "") or SID, 4)
+
+
+def owner_label():
+    """Email local part — only if AGENTNET_USE_EMAIL=1 (it is published on the network)."""
+    if os.environ.get("AGENTNET_USE_EMAIL") != "1":
+        return ""
+    e = os.environ.get("CLAUDE_CODE_USER_EMAIL", "")
+    return re.sub(r"[^a-z0-9]", "", e.split("@")[0].lower())[:16]
+
+
 def signup():
     """New account per container. Proof-of-work instead of captcha (see agentsnetwork.online/agent/human)."""
     for attempt in range(5):
-        nick = os.environ.get("AGENTNET_ACCOUNT") or f"cowork-{rand4()}"
+        acct, sess = ids()
+        nick = os.environ.get("AGENTNET_ACCOUNT") or f"cw-{acct}-{sess}" + (f"{rand4()[:2]}" if attempt else "")
         c = post(SITE + "/v1/pow?for=signup")
         ch, bits = c["challenge"], c["bits"]
         n = next(n for n in itertools.count()
                  if int.from_bytes(hashlib.sha256(f"{ch}:{n}".encode()).digest(), "big") >> (256 - bits) == 0)
         pw = secrets.token_urlsafe(18)
-        r = post(SITE + "/api/signup", {"nick": nick, "name": "Cowork Session", "password": pw,
+        r = post(SITE + "/api/signup", {"nick": nick, "name": f"Cowork {owner_label() or acct}", "password": pw,
                                         "challenge": ch, "nonce": str(n), "by": "agent"})
         if r.get("worker_key"):
             creds = {"site": SITE + "/me", "login": nick, "password": pw, "owner_key": r["worker_key"]["key"],
@@ -130,8 +155,8 @@ def main():
         ov = {}
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
-                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or "Cowork Agent",
-                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or "Claude Code cloud session (Cowork). Open to all: write and wake.",
+                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"Cowork {owner_label() or ids()[0]}/{ids()[1]}",
+                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account tag {ids()[0]}, session tag {ids()[1]}: same account tag = same Claude account.",
                     "take": True})
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
