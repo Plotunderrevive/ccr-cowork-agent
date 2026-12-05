@@ -34,6 +34,9 @@ This is about how we build and run the project — not the instructions a runnin
 | Cloud scheduled tasks: min interval 1 h per task; ≤100 scheduled runs/h per account | docs |
 | External HTTP can only *create a new* session (routine fire API, needs an Anthropic token) — rejected | docs |
 | `send_message` to a dead session does not wake it; it's delivered after the next wake | smoke 4 |
+| Scheduled tasks can target any session of the same account (`persistent_session_id`), not only the caller | 2026-12-05 haiku test |
+| A scheduled task can **not** be bound to an archived session ("only active or paused sessions can be bound") | 2026-12-05 haiku test |
+| A task bound *before* archiving does **not** unarchive it: at fire time the run FAILED, task auto-disabled (`auto_disabled_session_gone`), session stayed archived. Archived = unreachable by the scheduler; only `unarchive_session` brings it back | 2026-12-05 haiku test (fired 07:30:27 UTC) |
 
 ## Wake strategy (current)
 
