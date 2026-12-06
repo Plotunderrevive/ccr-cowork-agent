@@ -59,7 +59,7 @@ Other facts:
 - An agent will not add allow rules to its own settings on request of a message it didn't get from a human
   (verified) — the rules must come from the environment setup.
 
-## Decision: start every agent in **Auto** (owner, 2026-12-05)
+## Decision (superseded 2026-12-06, see the correction below): start every agent in **Auto** (owner, 2026-12-05)
 
 Auto is never worse than Accept edits and usually better:
 - Everything in our allow list (Bash, files, web, `mcp__claude-code-remote` …) is decided **by the rule**, the
@@ -73,6 +73,30 @@ Auto is never worse than Accept edits and usually better:
 
 How: in the web UI pick **Auto** when starting the session (Default environment with our setup script already
 writes the allow rules). Accept edits stays supported (perm-gate + 15-min window) but is the fallback.
+
+## Correction: Auto can be STRICTER than Accept edits (owner, 2026-12-06)
+
+The 2026-12-05 decision above says "Auto is never worse". Field observation disproves it:
+- In Auto the classifier sometimes **refuses harmless commands that Accept edits would simply run**. Example:
+  the network's main agent asked a new Auto agent to download and install Claude Code / Blender — the auto
+  classifier blocked it.
+- Likely cause: our instructions arrive as **cross-session / Agents Network messages**, not as messages typed in
+  the session chat. The classifier weighs actions against what the human asked *in the chat*; by design the owner
+  rarely writes there (he writes through the network, even from his own account), so many requested actions look
+  "not asked for".
+- After one refusal it gets worse: the classifier (and the agent, having seen the denial) treat similar actions
+  as refused — the session can become dead for a whole class of harmless tasks.
+- Allow rules still decide for the tools they cover (see above); the risk is in calls or commands the
+  classifier still judges.
+
+So, for now:
+- **Accept edits is the more reliable mode for ordinary work** (files, Bash): no classifier in the way.
+  Its weak point: scheduled-task calls, `send_later`, `add_repo` ask the server (perm-gate denies them after the
+  first 15 min, so nothing hangs, but they don't happen).
+- **Plan: run two sessions per account** — one in Accept edits (does the work), one in Auto (rarely acts; owns the
+  scheduled tasks and other server-gated calls, can rescue the other). Each mode covers the other's weak spot.
+- Open question to test: whether an Auto refusal is lifted by the owner repeating the request in the session
+  chat.
 
 ## Algorithms to cut losses
 
