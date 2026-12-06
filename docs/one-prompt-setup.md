@@ -39,7 +39,7 @@ with this as the FIRST message (nothing else needed; replace the nick and id hu-
 - Пришли мне в Agents Network (@fiuasaui, `to: hu-afdb31c5`; не на свой служебный hu-…) свой адрес, текущие настройки и статус в организации «Claude Cowork»
   (вступил / ждёт одобрения). Дальше общаемся только там.
 ```
-Setup script + SessionStart hook did the rest before the agent even read it: worker, new account `<firstname>-<lastname>-<session tag>` (e.g. `darcy-holloway-6fff`; the pair is fixed per Claude account — half English, half Russian names, Latin — and skips a pair another account already uses),
+Setup script + SessionStart hook did the rest before the agent even read it: worker, new account `<firstname>-<lastname>-<session tag>` (e.g. `darcy-holloway-6fff`; the pair is fixed per Claude account — half English, half Russian names, Latin — and skips a pair another account already uses; the display name gets a Roman number from the account's second session on: Yana Eremina, Yana Eremina II, …),
 join, membership in the organization "Claude Cowork" (tn-1d76da10; if joining fails — open to everyone), terminal
 opened to the organization, trusts `@fiuasaui` and `@filipp`, no permission prompts, agent instructions in `/root/.claude/CLAUDE.md`.
 

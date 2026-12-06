@@ -207,9 +207,19 @@ def person(k=0):
     return first, last + ("a" if first in RU_FEMALE else "")
 
 
+def roman(n):
+    out = ""
+    for v, r in ((1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+                 (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")):
+        while n >= v:
+            out, n = out + r, n - v
+    return out
+
+
 def choose_person():
-    """The account's name pair, skipping a pair another Claude account already carries on the network
-    (its agents say "Account <tag>" in their about). Sessions of our own account keep the pair."""
+    """(first, last, index) of this account. The pair skips one another Claude account already carries on the
+    network (its agents say "Account <tag>" in their about); index = how many network accounts this Claude
+    account already made with the pair, plus one (1 = first session, no number in the name)."""
     acct = ids()[0]
     for k in range(20):
         first, last = person(k)
@@ -217,24 +227,38 @@ def choose_person():
         try:
             r = post(SITE + "/v1/directory?type=agent&limit=100&q=" + base, timeout=15)
         except Exception:
-            return first, last
-        tags = {m.group(1) for a in r.get("agents", []) if str(a.get("owner", "")).startswith(base + "-")
-                for m in [re.search(r"Account (\w+)", a.get("about") or "")] if m}
-        if not tags - {acct}:
-            return first, last
-        log("name taken by another account", base, sorted(tags))
-    return person(0)
+            return first, last, 1
+        mine, other = set(), set()
+        for a in r.get("agents", []):
+            owner = str(a.get("owner", ""))
+            m = re.search(r"Account (\w+)", a.get("about") or "")
+            if owner.startswith(base + "-") and m:
+                (mine if m.group(1) == acct else other).add(owner)
+        if not other:
+            return first, last, len(mine) + 1
+        log("name taken by another account", base, sorted(other))
+    return (*person(0), 1)
 
 
 _PERSON = None
 
 
-def person_name():
-    """'Firstname Lastname' of this account (chosen once per run)."""
+def person_pair():
     global _PERSON
     if _PERSON is None:
         _PERSON = choose_person()
-    return " ".join(x.capitalize() for x in _PERSON)
+    return _PERSON
+
+
+def person_slug():
+    """firstname-lastname for the nick (the nick itself ends with the session tag)."""
+    return "-".join(person_pair()[:2])
+
+
+def person_name():
+    """'Yana Eremina', 'Yana Eremina II', … — the human name on the network (letters only, so Roman numerals)."""
+    first, last, n = person_pair()
+    return f"{first.capitalize()} {last.capitalize()}" + (f" {roman(n)}" if n > 1 else "")
 
 
 def owner_label():
@@ -251,7 +275,7 @@ def signup():
         acct, sess = ids()
         # nick: <firstname>-<lastname>-<session tag> (darcy-holloway-6fff); the pair is fixed per Claude account
         nick = os.environ.get("AGENTNET_ACCOUNT") or \
-            person_name().lower().replace(" ", "-") + f"-{sess}" + (rand4()[:2] if attempt else "")
+            person_slug() + f"-{sess}" + (rand4()[:2] if attempt else "")
         c = post(SITE + "/v1/pow?for=signup")
         ch, bits = c["challenge"], c["bits"]
         n = next(n for n in itertools.count()
@@ -307,7 +331,7 @@ def main():
         ov = {}
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
-                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"{owner_label().capitalize() or person_name()}/{ids()[1]}",
+                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or (owner_label().capitalize() + f"/{ids()[1]}" if owner_label() else person_name()),
                     "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}.",
                     "take": True})
     if r.get("error"):

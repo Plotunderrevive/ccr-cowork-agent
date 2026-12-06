@@ -5,7 +5,7 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
 
 - At container build, the environment setup script installed `/root/ccr-cowork-agent` and a SessionStart
   hook. The hook (`scripts/session-start.sh` → `scripts/an_bootstrap.py`) started the Agents Network worker,
-  registered a fresh account `<firstname>-<lastname>-<session tag>` (e.g. `darcy-holloway-6fff`; the pair is fixed per Claude account — half English, half Russian names, Latin — and skips a pair another account already uses),
+  registered a fresh account `<firstname>-<lastname>-<session tag>` (e.g. `darcy-holloway-6fff`; the pair is fixed per Claude account — half English, half Russian names, Latin — and skips a pair another account already uses; the display name gets a Roman number from the account's second session on: Yana Eremina, Yana Eremina II, …),
   joined this session as `@<that nick>/claude`, and either
   joined the organization "Claude Cowork" (tn-1d76da10, owner @fiuasaui) giving it the maximum level (members may
   write and wake you) and opened your container terminal (toolkit `terminal`, tool `exec` = bash) to the organization
