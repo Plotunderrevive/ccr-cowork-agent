@@ -14,6 +14,10 @@ This is about how we build and run the project — not the instructions a runnin
    member of the public organization "Claude Cowork" (tn-1d76da10) and open to it — members approved by the
    organization's owner may write and wake it (if joining fails: open to everyone).
 4. **No permission prompts.** A prompt waiting in a web UI nobody watches = a dead agent.
+   Rule: every tool or form that only the web UI can answer (approval prompts, the question form AskUserQuestion,
+   …) is **blocked by a hook with a reason** (`scripts/perm-gate.py`), so the agent gets an error at once and asks
+   its owner over Agents Network instead. When a new such case shows up, add it to the hook — don't rely on the
+   agent remembering a rule.
 5. **Reachable on demand.** Ideal: the owner pokes the agent any time and it answers without delay.
    Agent may sleep for hours, but must never be lost.
 6. **The repo is the single source of truth.** Containers are temporary. Every decision, finding and
