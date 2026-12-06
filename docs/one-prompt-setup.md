@@ -26,7 +26,9 @@ Approve the environment prompt that pops up. Done — every NEXT session on this
 
 ## B. Every new agent session — one start message
 
-Start the session in **Auto** permission mode (in Accept edits the hook blocks scheduled tasks 15 min after start)
+Start the session in **Auto** permission mode (in Accept edits the hook blocks scheduled tasks 15 min after start).
+But Auto's classifier may block harmless commands asked over the network — for real work also keep a second
+session in **Accept edits** (see docs/permissions.md, correction of 2026-12-06)
 with this as the FIRST message (nothing else needed; replace the nick and id hu-afdb31c5 if it's not yours):
 ```
 Привет! Я владелец, мой аккаунт в Agents Network — @fiuasaui (id hu-afdb31c5). Эту сессию я настроил сам: при старте скрипт и хук
