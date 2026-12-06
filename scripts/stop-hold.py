@@ -61,9 +61,9 @@ def main():
     except ValueError:
         return
     try:
-        n = int(json.load(open(CFG)).get("turn_hold_min", 5))
+        n = int(json.load(open(CFG)).get("turn_hold_min", 30))
     except (OSError, ValueError):
-        n = 5
+        n = 30
     if n <= 0 or d.get("stop_hook_active"):
         return
     try:  # only Cowork agent sessions (see perm-gate.py): not the installer that just ran env-setup.sh
