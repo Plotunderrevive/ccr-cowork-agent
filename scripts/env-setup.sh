@@ -3,6 +3,7 @@
 # Installs Agents Network worker and registers scripts/session-start.sh as a user-level
 # SessionStart hook in /root/.claude/settings.json. Idempotent.
 set -e
+export CCR_ENV_SETUP_RUNNING=1
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 AN=/root/agents-network
 
