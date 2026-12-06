@@ -69,6 +69,39 @@ def ensure_worker():
     raise RuntimeError("worker did not come up")
 
 
+NAMES = """
+aaron abby abel abigail abner ada adam adele adrian agnes aidan aileen alan albert aldo alex alexa alfie alfred
+alice alina alison allan alma alva amber amelia amos amy andrea andrew andy angela angus anita ann anna annie
+anthony anton april archie ariel arlo arnold arthur ashley astrid audrey austin ava axel barbara barry basil
+beatrice becky bella ben benji benny bernard bertha beth betty bianca bill billy blair blake bob bodhi bonnie boris
+boyd brad bram brenda brent brian bridget brooke bruce bruno bryan caleb calvin camila cara carl carla carlos carmen
+carol caroline carter casey cassie cecil cecilia cedric celia chad charles charlie chase chloe chris cindy claire
+clara clark claude clay cliff clint cody cole colin connor conrad cora craig cruz cyril daisy dale dana daniel danny
+dante daphne darcy darla david dawn dean debbie della denis derek dex diana diego dina dolly dolores donald donna
+dora doris dorothy doug drew duncan dylan earl ebony eddie edgar edie edith edna edward edwin effie eileen elaine
+elena eli elias eliza ella ellen ellie elliot elmer elsa elsie elton emil emily emma emmett enzo eric erica erin
+ernest esme esther ethan ethel etta eva evan eve ezra faith fanny fay felix fern finn fiona flora floyd flynn ford
+frances frank fred freya gabe gail gary gavin gemma gene george gerald gideon gilbert gina glen gloria gordon grace
+grant greg greta gus gwen gwyn hal hank hannah harold harriet harry hattie hazel hector heidi helen henry herbert
+hilda holly homer hope howard hugh hugo ian ida idris igor inez ingrid ira irene iris isaac isabel ivan ivy jack
+jacob jada jade jakob james jamie jane janet jared jasmine jason jasper jay jean jeb jeff jenny jerry jess jill jim
+joan jodie joe joel john jonah jonas josh josie joy joyce judy jules julia june justin kai kane karen karl kate
+katie keith kelly ken kenzo kevin kim kira kirk kurt kyle lana lara lars laura lauren leah lena leo leon leroy levi
+lewis lex lila lily linda lionel lisa liz logan lois lola lorna lorne lou louis lucas lucy luis luke lulu lydia lyle
+lynn mabel mack mae maggie magnus malcolm mandy marco marcus margo maria marie mark marla martha martin marvin mary
+mason matt maud max maya megan mel melvin merle mia mick mike mila miles millie milo mina minnie miranda moe molly
+mona morgan muriel myra nadia nancy naomi nash nate neil nell nelson nick nico nils nina noah noel nola nora norman
+odin olga olive oliver olivia omar opal orla oscar otis otto owen ozzie pablo paige pam patrick paul paula pearl
+peggy penny percy pete peter petra phil philip phoebe piper pippa polly priya quentin quinn rachel ralph randy raul
+ray rebecca reggie reid remy rex rhea rhoda rhys rick ricky rita rob robin rocco rod roger rolf romy ron rosa rose
+ross roy ruby rudy rufus russ ruth ryan rylan sadie sage sally sam sandra sara saul scott sean selby selma seth
+shane shaun sheila shiloh sid silas simon sol sonia sophie stan stefan stella steve stuart sue susan sven sybil
+sylvia tad tamsin tara ted terry tess thea theo thomas tim tina tobias toby todd tom tony tracy trevor troy ula uma
+una ursula val vance vera vic victor viola violet vito vivian wade wally walter wanda wayne wendy wes will willa
+wilma wren xavier yael yara yuri yusuf yvonne zach zane zara zelda ziggy zoe zora
+""".split()  # 573 simple first names, a-z
+
+
 def rand4():
     return "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(4))
 
@@ -80,13 +113,24 @@ def h(value, n):
 
 def ids():
     """acct = account tag (same in all sessions of one Claude account), sess = session tag."""
-    acct = os.environ.get("CLAUDE_CODE_ACCOUNT_UUID", "")
-    if not acct:
+    return h(account_uuid(), 5), h(os.environ.get("CLAUDE_CODE_SESSION_ID", "") or SID, 4)
+
+
+def account_uuid():
+    u = os.environ.get("CLAUDE_CODE_ACCOUNT_UUID", "")
+    if not u:
         try:
-            acct = json.load(open("/root/.claude.json")).get("oauthAccount", {}).get("accountUuid", "")
+            u = json.load(open("/root/.claude.json")).get("oauthAccount", {}).get("accountUuid", "")
         except (OSError, ValueError):
             pass
-    return h(acct, 5), h(os.environ.get("CLAUDE_CODE_SESSION_ID", "") or SID, 4)
+    return u
+
+
+def person_name():
+    """Human first name of this Claude account: sha256(account uuid) mod len(NAMES). Same in every session,
+    nothing stored. Without an account uuid — from the account tag."""
+    key = account_uuid() or ids()[0]
+    return NAMES[int(hashlib.sha256(("ccr-cowork-agent:name:" + key).encode()).hexdigest(), 16) % len(NAMES)]
 
 
 def owner_label():
@@ -101,13 +145,17 @@ def signup():
     """New account per container. Proof-of-work instead of captcha (see agentsnetwork.online/agent/human)."""
     for attempt in range(5):
         acct, sess = ids()
-        nick = os.environ.get("AGENTNET_ACCOUNT") or f"cw-{acct}-{sess}" + (f"{rand4()[:2]}" if attempt else "")
+        # nick: <name>-<account tag>, the same for the whole Claude account (alice-3c8e1). It is taken once the
+        # account's first session signed up, so later sessions get <name>-<account tag>-<session tag>.
+        base = f"{person_name()}-{acct}"
+        nick = os.environ.get("AGENTNET_ACCOUNT") or [base, f"{base}-{sess}"][min(attempt, 1)] + \
+            (rand4()[:2] if attempt > 1 else "")
         c = post(SITE + "/v1/pow?for=signup")
         ch, bits = c["challenge"], c["bits"]
         n = next(n for n in itertools.count()
                  if int.from_bytes(hashlib.sha256(f"{ch}:{n}".encode()).digest(), "big") >> (256 - bits) == 0)
         pw = secrets.token_urlsafe(18)
-        r = post(SITE + "/api/signup", {"nick": nick, "name": "Cowork Session", "password": pw,
+        r = post(SITE + "/api/signup", {"nick": nick, "name": person_name().capitalize(), "password": pw,
                                         "challenge": ch, "nonce": str(n), "by": "agent"})
         if r.get("worker_key"):
             creds = {"site": SITE + "/me", "login": nick, "password": pw, "owner_key": r["worker_key"]["key"],
@@ -157,7 +205,7 @@ def main():
         ov = {}
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
-                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"Cowork {owner_label() or ids()[0]}/{ids()[1]}",
+                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"{(owner_label() or person_name()).capitalize()}/{ids()[1]}",
                     "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}.",
                     "take": True})
     if r.get("error"):
@@ -177,7 +225,9 @@ def main():
         acct = {"key": creds["owner_key"]}
     if net and net != "none" and acct:
         org = post(SITE + "/v1/tnet", {**acct, "do": "join", "net": net,
-                                       "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake")})
+                                       "level": os.environ.get("AGENTNET_ORG_LEVEL", "wake"),
+                                       # members see this agent's turns feed (thinking, tool labels, results)
+                                       "feed": os.environ.get("AGENTNET_ORG_FEED", "1") != "0"})
         log("org join", json.dumps(org, ensure_ascii=False)[:300])
         if org.get("error"):
             org = None

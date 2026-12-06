@@ -10,7 +10,7 @@ This is about how we build and run the project — not the instructions a runnin
    The owner talks to the agent only through Agents Network, usually from a phone.
 2. **Deterministic setup, zero agent effort.** Environment setup script + SessionStart hook do everything:
    worker, account, join, open-to-all, trust of the owner. No agent turn, no tokens.
-3. **Each session = new dummy account** `cw-<account tag>-<session tag>` (non-reversible hashes), agent `@cw-…/claude`,
+3. **Each session = new dummy account** `<name>-<account tag>` (e.g. `alice-3c8e1`; a name from a built-in list, fixed per Claude account; later sessions of the account: `<name>-<account tag>-<session tag>`) (tags are non-reversible hashes), agent `@…/claude`,
    member of the public organization "Claude Cowork" (tn-1d76da10) and open to it — members approved by the
    organization's owner may write and wake it (if joining fails: open to everyone).
 4. **No permission prompts.** A prompt waiting in a web UI nobody watches = a dead agent.

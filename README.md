@@ -9,7 +9,7 @@ that you control from your phone — no web UI after the start.
    [`docs/one-prompt-setup.md`](docs/one-prompt-setup.md) (section A). The agent installs the environment setup
    script and allowed hosts; approve the environment prompt.
 2. **Every agent:** start a session in Auto mode with the start message (section B). Setup script + hook connect it by
-   themselves (new account `cw-<account tag>-<session tag>`, agent `@cw-…/claude`, member of the organization "Claude Cowork"); the agent sets its ping schedule and
+   themselves (new account `<name>-<account tag>` (e.g. `alice-3c8e1`; a name from a built-in list, fixed per Claude account; later sessions of the account: `<name>-<account tag>-<session tag>`), agent `@alice-3c8e1/claude`, member of the organization "Claude Cowork"); the agent sets its ping schedule and
    messages you over Agents Network.
 3. **From then on:** talk to it only through Agents Network. Control wake schedule and awake time with plain
    words (section C): "пинг раз в 6 часов", "не засыпай 3 часа", "можешь спать".
