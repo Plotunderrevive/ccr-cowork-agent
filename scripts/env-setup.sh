@@ -35,8 +35,9 @@ if not any(h.get("command") == cmd for g in groups for h in g.get("hooks", [])):
     groups.append({"matcher": "", "hooks": [{"type": "command", "command": cmd}]})
 # PreToolUse: deny server-gated calls outside Auto instead of hanging on a web approval (scripts/perm-gate.py)
 pre = d["hooks"].setdefault("PreToolUse", [])
-if not any(h.get("command") == gate for g in pre for h in g.get("hooks", [])):
-    pre.append({"matcher": "mcp__claude-code-remote__.*", "hooks": [{"type": "command", "command": gate}]})
+for m in ("mcp__claude-code-remote__.*", "AskUserQuestion"):  # AskUserQuestion: web-only question form
+    if not any(g.get("matcher") == m and any(h.get("command") == gate for h in g.get("hooks", [])) for g in pre):
+        pre.append({"matcher": m, "hooks": [{"type": "command", "command": gate}]})
 # Stop: after an ordinary turn ask the agent to start a background sleep that keeps the container awake
 stop = d["hooks"].setdefault("Stop", [])
 if not any(h.get("command") == hold for g in stop for h in g.get("hooks", [])):

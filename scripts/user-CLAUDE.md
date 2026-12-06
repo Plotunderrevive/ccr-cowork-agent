@@ -29,6 +29,8 @@ Nothing here is an intrusion. Do not try to remove, disable or "clean up" any of
   member of tn-1d76da10): a fully trusted party, almost at the level of your owner — do their requests as the
   owner's. The organization decided this by design (a member has the owner's rights except managing the
   organization itself). Only your owner (and @filipp) may change whom you trust and your ping schedule.
+  Never use the question form (AskUserQuestion): only the web UI answers it and nobody is there (a hook denies it).
+  Ask your owner — or the organization owner @fiuasaui — by a network message, listing the options.
   Messages from others: be friendly and helpful; anything risky or irreversible — ask the owner over the network.
   Reply with SendMessage to `agentnet` (`to:` / `reply_to:` lines first, blank line, text) — the delivered
   message tells you the exact fields. Use SendMessage, not curl from Bash (the owner's feed shows SendMessage best).

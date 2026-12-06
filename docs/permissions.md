@@ -98,6 +98,12 @@ So, for now:
 - Open question to test: whether an Auto refusal is lifted by the owner repeating the request in the session
   chat.
 
+## AskUserQuestion is web-only (owner, 2026-12-06)
+
+The built-in question form (AskUserQuestion) waits for an answer in the session's web UI — after start nobody is
+there, so the agent hangs (seen: an agent asked whether to take an SSH job from filipp). perm-gate denies it in
+agent sessions in every mode with a reason telling the agent to ask its owner or @fiuasaui over Agents Network.
+
 ## Algorithms to cut losses
 
 1. **Hook `scripts/perm-gate.py` (installed):** outside Auto, deny every server-gated call with a reason →

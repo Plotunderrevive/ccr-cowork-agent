@@ -6,6 +6,7 @@ no "always allow", local allow rules ignored). Outside Auto mode they wait for a
 the web UI forever — and after start nobody has the web UI. This hook denies them up front
 with a clear reason, so the agent keeps working and asks the owner over Agents Network.
 In Auto mode it does nothing (Auto lets these calls through).
+AskUserQuestion (a web-only question form) is denied in agent sessions in every mode.
 
 Test override: /root/.agentnet/perm-gate.json {"mode": "deny" | "allow" | "off"}
   deny  — deny listed tools in every mode; allow — answer "allow" (does it beat the server hold?);
@@ -27,6 +28,14 @@ ALWAYS = {P + t for t in (
     "create_environment", "update_environment", "switch_environment",
     "request_credential", "request_computer_folder", "confirm_repository_trust",
 )}
+# Built-in tools that only the web UI can answer (a question form). After start nobody is there — denied always
+# in agent sessions, the agent asks over Agents Network instead.
+WEB_ONLY = {"AskUserQuestion"}
+WEB_ONLY_REASON = (
+    "Форма вопроса (AskUserQuestion) здесь недоступна: на неё отвечают только в веб-интерфейсе сессии, а у хозяина "
+    "к нему доступа нет — вопрос повиснет без ответа. Вызов не выполнен. Задай вопрос письмом в Agents Network "
+    "(SendMessage на agentnet): своему человеку — владельцу аккаунта, от которого пришло задание, или владельцу "
+    "организации «Claude Cowork» @fiuasaui (hu-afdb31c5). Варианты ответа перечисли в письме.")
 # Measured to pass without a prompt in default mode: create_session, archive_session, send_message,
 # interrupt_session, all list_*/get_* — deliberately NOT gated.
 
@@ -53,7 +62,7 @@ def main():
             f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} tool={tool} mode={mode} override={override}\n")
     except OSError:
         pass
-    if tool not in GATED | ALWAYS or override == "off":
+    if tool not in GATED | ALWAYS | WEB_ONLY or override == "off":
         return
     # Only gate Cowork agent sessions (joined by the SessionStart hook, status.json names this session).
     # A session where env-setup.sh was merely run (the installer on a fresh account) installs these hooks
@@ -63,6 +72,9 @@ def main():
     except (OSError, ValueError):
         agent = False
     if not agent and not os.path.exists(os.path.join(HOME, "gate-open-until")):
+        return
+    if tool in WEB_ONLY:
+        out("deny", WEB_ONLY_REASON)
         return
     try:  # written by session-start.sh on a fresh start: owner is in the web UI and can click
         owner_present = time.time() < float(open(os.path.join(HOME, "gate-open-until")).read())
