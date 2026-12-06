@@ -69,7 +69,7 @@ def ensure_worker():
     raise RuntimeError("worker did not come up")
 
 
-NAMES = """
+EN_FIRST = """
 aaron abby abel abigail abner ada adam adele adrian agnes aidan aileen alan albert aldo alex alexa alfie alfred
 alice alina alison allan alma alva amber amelia amos amy andrea andrew andy angela angus anita ann anna annie
 anthony anton april archie ariel arlo arnold arthur ashley astrid audrey austin ava axel barbara barry basil
@@ -99,7 +99,77 @@ shane shaun sheila shiloh sid silas simon sol sonia sophie stan stefan stella st
 sylvia tad tamsin tara ted terry tess thea theo thomas tim tina tobias toby todd tom tony tracy trevor troy ula uma
 una ursula val vance vera vic victor viola violet vito vivian wade wally walter wanda wayne wendy wes will willa
 wilma wren xavier yael yara yuri yusuf yvonne zach zane zara zelda ziggy zoe zora
-""".split()  # 573 simple first names, a-z
+""".split()  # 573 English first names
+EN_LAST = """
+abbott acosta adams adkins aguilar albright aldridge allen alvarez anderson andrews archer armstrong arnold ashby
+atkins austin avery bailey baker baldwin ball banks barber barker barlow barnes barnett barr barrett barton bass
+bates baxter beck becker bell bennett benson berg berry bishop black blackwell blair blake bolton bond booth boyd
+bradley brady brennan brewer briggs brock brooks brown bryant buckley bullock burke burns burton bush butler byrd
+cain caldwell calhoun cameron campbell cannon carey carlson carpenter carr carroll carter carver case casey cash
+castillo chambers chandler chapman chase christie church clark clarke clayton clements cobb cochran cohen cole
+coleman collins conley conner conrad conway cook cooper copeland cortez cox craft craig crane crawford crosby cross
+cruz cummings cunningham curry curtis dale dalton daniels darby davidson davies davis dawson day dean decker delaney
+dennis dexter dickens dickson dillon dixon dodson donovan dorsey dougherty douglas downs doyle drake duffy duke
+duncan dunn durham dyer eaton edwards elliott ellis emerson england erickson evans everett farley farmer farrell
+faulkner ferguson fields finch finley fischer fisher fitzgerald fleming fletcher flint flores flynn foley forbes
+ford foster fowler fox francis franklin fraser freeman french frost fuller gallagher gamble garcia gardner garner
+garrett garrison gates gibbs gibson gilbert giles gill gilmore glass glover goodman goodwin gordon gould graham
+grant graves gray green greene gregory griffin grimes gross guthrie hale hall hamilton hammond hancock hanson hardin
+harding hardy harmon harper harrington harris harrison hart hartley harvey hastings hawkins hayes haynes heath
+henderson hendrix henry herman hicks higgins hill hines hobbs hodge hodges hoffman hogan holland holloway holmes
+holt hood hooper hopkins horton houston howard howell hubbard hudson huff hughes hull humphrey hunt hunter hurst
+hutchinson ingram irwin jackson jacobs james jarvis jenkins jennings jensen johnson johnston jones jordan joyce kane
+keller kelley kelly kemp kennedy kent kerr king kirby kirk klein knight knox koch kramer lamb lambert lane lang
+larson lawrence lawson leach lee lennon leonard lester lewis lindsey little livingston lloyd logan long lowe lucas
+lynch lyons mack maddox mann manning marsh marshall martin mason matthews maxwell may mayer mccarthy mcdonald
+mckenzie meadows medina mercer meyer miles miller mills mitchell monroe montgomery moody moore morales morgan morris
+morrison morrow morton moss mueller mullins munoz murphy murray myers nash neal nelson newman newton nichols nixon
+noble nolan norman norris norton oconnor oliver olsen oneill osborne owens pace padilla page palmer parker parks
+parsons patel patrick patterson payne pearson peck pennington perkins perry peters peterson phelps phillips pierce
+pittman pope porter potter powell powers pratt preston price pruitt quinn ramsey randall ray reed reese reeves reid
+reyes reynolds rhodes rice richards richardson riley rivers roberts robertson robinson rodgers rogers rollins rose
+ross rowe rowland russell ryan salazar sanders santos sargent saunders savage sawyer schmidt schneider schultz scott
+sexton shaffer shannon sharp shaw shelton shepherd sherman shields short simmons simpson sinclair singleton skinner
+slater sloan small smith snow snyder solomon sparks spencer stafford stanley stark steele stephens stevens stewart
+stone stout strong sullivan summers sutton swanson sweeney talbot tanner tate taylor terry thatcher thomas thompson
+thornton todd townsend tucker turner tyler underwood vance vaughn vega vincent wade wagner walker wall wallace walsh
+walters walton ward warner warren waters watkins watson watts weaver webb weber webster welch wells west whitaker
+white whitney wilcox wilder wiley wilkins williams willis wilson winter wolfe wood woodard woods wright wyatt yates
+york young
+""".split()  # 558 English surnames
+RU_MALE = """
+aleksandr aleksey anatoliy andrey anton arkadiy arseniy artem boris bogdan vadim valentin valeriy vasiliy viktor
+vitaliy vladimir vladislav vsevolod vyacheslav gennadiy georgiy gleb grigoriy daniil denis dmitriy evgeniy egor
+zakhar ivan igor ilya innokentiy iosif kirill konstantin lev leonid makar maksim mark matvey mikhail miron nikita
+nikolay oleg pavel petr platon radik rodion roman ruslan savva semen sergey stanislav stepan taras timofey timur
+trofim fedor filipp eduard yuriy yakov yaroslav arkhip danila efim elisey emelyan zinoviy lavrentiy luka nazar
+prokhor svyatoslav tikhon ustin fadey feliks german demid mstislav
+""".split()  # 88 Russian male names, Latin
+RU_FEMALE = """
+aleksandra alena alina alisa alla anastasiya angelina anna antonina arina varvara valentina valeriya vasilisa vera
+veronika viktoriya galina darya diana evgeniya ekaterina elena elizaveta zhanna zoya zlata inna irina kira klavdiya
+kristina kseniya larisa lidiya lilya lyubov lyudmila margarita marina mariya milana nadezhda natalya nina oksana
+olga polina raisa regina svetlana sofiya taisiya tamara tatyana uliyana faina yuliya yana yaroslava agata agniya
+vlada evdokiya eva emiliya zarina lada miroslava nelli nonna praskovya stefaniya ustinya filippa ella
+""".split()  # 76 Russian female names, Latin
+RU_LAST = """
+ivanov smirnov kuznetsov popov vasilev petrov sokolov mikhaylov novikov fedorov morozov volkov alekseev lebedev
+semenov egorov pavlov kozlov stepanov nikolaev orlov andreev makarov nikitin zakharov zaytsev solovev borisov
+yakovlev grigorev romanov vorobev sergeev kuzmin frolov aleksandrov dmitriev korolev gusev kiselev ilin maksimov
+polyakov sorokin vinogradov kovalev belov medvedev antonov tarasov zhukov baranov filippov komarov davydov belyaev
+gerasimov bogdanov osipov sidorov matveev titov markov mironov krylov kulikov karpov vlasov melnikov denisov
+gavrilov tikhonov kazakov afanasev danilov savelev timofeev fomin chernov abramov martynov efimov fedotov
+shcherbakov nazarov kalinin isaev chernyshev bykov maslov rodionov kononov lazarev voronin klimov filatov ponomarev
+golubev kudryavtsev prokhorov naumov potapov zhuravlev ovchinnikov trofimov leonov sobolev ermakov kolesnikov
+goncharov emelyanov nikiforov grachev kotov grishin efremov arkhipov gromov kirillov malyshev panov moiseev
+rumyantsev akimov kondratev biryukov gorbunov anisimov eremin tikhomirov galkin lukyanov mikheev skvortsov yudin
+belousov nesterov simonov prokofev kharitonov knyazev tsvetkov levin mitrofanov voronov aksenov sofronov maltsev
+loginov gorshkov savin krasnov mayorov demidov eliseev rybakov safonov plotnikov demin khokhlov fadeev molchanov
+ignatov litvinov ershov ushakov dementev ryabov mukhin kalashnikov leontev lobanov kuzin korneev evdokimov borodin
+platonov nekrasov balashov bobrov zhdanov blinov ignatev korotkov muravev kryukov belyakov bogomolov drozdov lavrov
+zuev petukhov larin nikulin serov terentev zotov ustinov fokin samoylov konstantinov sukhanov kapustin shishkin
+kosterin
+""".split()  # 205 Russian surnames (male form, -ov/-ev/-in; female form + a), Latin
 
 
 def rand4():
@@ -126,11 +196,45 @@ def account_uuid():
     return u
 
 
+def person(k=0):
+    """First and last name of this Claude account (variant k): half English, half Russian, all Latin.
+    sha256 of the account uuid — the same in every session, nothing stored."""
+    n = int(hashlib.sha256(f"ccr-cowork-agent:name:{account_uuid() or ids()[0]}:{k}".encode()).hexdigest(), 16)
+    if n % 2:
+        return EN_FIRST[(n >> 8) % len(EN_FIRST)], EN_LAST[(n >> 40) % len(EN_LAST)]
+    first = (RU_MALE + RU_FEMALE)[(n >> 8) % (len(RU_MALE) + len(RU_FEMALE))]
+    last = RU_LAST[(n >> 40) % len(RU_LAST)]
+    return first, last + ("a" if first in RU_FEMALE else "")
+
+
+def choose_person():
+    """The account's name pair, skipping a pair another Claude account already carries on the network
+    (its agents say "Account <tag>" in their about). Sessions of our own account keep the pair."""
+    acct = ids()[0]
+    for k in range(20):
+        first, last = person(k)
+        base = f"{first}-{last}"
+        try:
+            r = post(SITE + "/v1/directory?type=agent&limit=100&q=" + base, timeout=15)
+        except Exception:
+            return first, last
+        tags = {m.group(1) for a in r.get("agents", []) if str(a.get("owner", "")).startswith(base + "-")
+                for m in [re.search(r"Account (\w+)", a.get("about") or "")] if m}
+        if not tags - {acct}:
+            return first, last
+        log("name taken by another account", base, sorted(tags))
+    return person(0)
+
+
+_PERSON = None
+
+
 def person_name():
-    """Human first name of this Claude account: sha256(account uuid) mod len(NAMES). Same in every session,
-    nothing stored. Without an account uuid — from the account tag."""
-    key = account_uuid() or ids()[0]
-    return NAMES[int(hashlib.sha256(("ccr-cowork-agent:name:" + key).encode()).hexdigest(), 16) % len(NAMES)]
+    """'Firstname Lastname' of this account (chosen once per run)."""
+    global _PERSON
+    if _PERSON is None:
+        _PERSON = choose_person()
+    return " ".join(x.capitalize() for x in _PERSON)
 
 
 def owner_label():
@@ -145,17 +249,15 @@ def signup():
     """New account per container. Proof-of-work instead of captcha (see agentsnetwork.online/agent/human)."""
     for attempt in range(5):
         acct, sess = ids()
-        # nick: <name>-<account tag>, the same for the whole Claude account (alice-3c8e1). It is taken once the
-        # account's first session signed up, so later sessions get <name>-<account tag>-<session tag>.
-        base = f"{person_name()}-{acct}"
-        nick = os.environ.get("AGENTNET_ACCOUNT") or [base, f"{base}-{sess}"][min(attempt, 1)] + \
-            (rand4()[:2] if attempt > 1 else "")
+        # nick: <firstname>-<lastname>-<session tag> (darcy-holloway-6fff); the pair is fixed per Claude account
+        nick = os.environ.get("AGENTNET_ACCOUNT") or \
+            person_name().lower().replace(" ", "-") + f"-{sess}" + (rand4()[:2] if attempt else "")
         c = post(SITE + "/v1/pow?for=signup")
         ch, bits = c["challenge"], c["bits"]
         n = next(n for n in itertools.count()
                  if int.from_bytes(hashlib.sha256(f"{ch}:{n}".encode()).digest(), "big") >> (256 - bits) == 0)
         pw = secrets.token_urlsafe(18)
-        r = post(SITE + "/api/signup", {"nick": nick, "name": person_name().capitalize(), "password": pw,
+        r = post(SITE + "/api/signup", {"nick": nick, "name": person_name(), "password": pw,
                                         "challenge": ch, "nonce": str(n), "by": "agent"})
         if r.get("worker_key"):
             creds = {"site": SITE + "/me", "login": nick, "password": pw, "owner_key": r["worker_key"]["key"],
@@ -205,7 +307,7 @@ def main():
         ov = {}
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
-                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"{(owner_label() or person_name()).capitalize()}/{ids()[1]}",
+                    "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or f"{owner_label().capitalize() or person_name()}/{ids()[1]}",
                     "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}.",
                     "take": True})
     if r.get("error"):
