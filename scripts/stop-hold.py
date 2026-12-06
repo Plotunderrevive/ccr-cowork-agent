@@ -82,6 +82,15 @@ def main():
     if until - now >= (n - 1) * 60:
         log(f"skip: hold running {int(until - now)}s left")
         return
+    # Check if a background sleep is already running (avoid spam)
+    try:
+        import subprocess
+        r = subprocess.run(["pgrep", "-f", "^sleep [0-9]"], capture_output=True, timeout=5)
+        if r.returncode == 0 and r.stdout.strip():
+            log(f"skip: background sleep already running (pids: {r.stdout.decode().strip()})")
+            return
+    except Exception:
+        pass
     open(UNTIL, "w").write(str(int(now + n * 60)))
     log(f"block: hold {n} min")
     print(json.dumps({"decision": "block", "reason":
