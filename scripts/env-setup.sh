@@ -85,4 +85,21 @@ for a in ["Bash", "Edit", "Write", "Read", "Glob", "Grep", "WebFetch", "WebSearc
 json.dump(d, open(p, "w"), indent=2)
 print("[hook] SessionStart ->", cmd)
 PY
+# Migrate awake.json: bump old 5-min defaults to 30-min (keepalive chain)
+python3 -I - /root/.agentnet/awake.json <<'MIGRATE'
+import json, sys
+p = sys.argv[1]
+try:
+    d = json.load(open(p))
+except (OSError, ValueError):
+    d = {}
+changed = False
+if d.get("hold_min", 5) == 5:
+    d["hold_min"] = 30; changed = True
+if d.get("turn_hold_min", 5) == 5:
+    d["turn_hold_min"] = 30; changed = True
+if changed:
+    json.dump(d, open(p, "w"))
+    print("[env-setup] awake.json migrated to 30-min defaults")
+MIGRATE
 echo "[env-setup] done"
