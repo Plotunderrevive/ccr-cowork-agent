@@ -10,7 +10,7 @@ read -r HOLD UNTIL < <(python3 -c '
 import json,sys
 try: d=json.load(open(sys.argv[1]))
 except Exception: d={}
-print(int(d.get("hold_min",5)), int(d.get("until",0)))' "$F")
+print(int(d.get("hold_min",30)), int(d.get("until",0)))' "$F")
 now=$(date +%s)
 # worker up even if the container survived without SessionStart
 curl -s -m 2 127.0.0.1:8791/ >/dev/null 2>&1 || (nohup bash "$(dirname "$0")/session-start.sh" </dev/null >/dev/null 2>&1 &)

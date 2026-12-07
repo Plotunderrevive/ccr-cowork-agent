@@ -13,7 +13,7 @@ import json, sys, time
 f, args = sys.argv[1], sys.argv[2:]
 try: d = json.load(open(f))
 except Exception: d = {}
-d.setdefault("hold_min", 5); d.setdefault("until", 0); d.setdefault("turn_hold_min", 5)
+d.setdefault("hold_min", 30); d.setdefault("until", 0); d.setdefault("turn_hold_min", 30)
 cmd = args[0] if args else "show"
 if cmd == "hold":    d["hold_min"] = int(args[1])
 elif cmd == "for":   d["until"] = int(time.time()) + int(args[1]) * 60

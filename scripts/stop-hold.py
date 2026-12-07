@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Stop hook: keep the container awake for a while after every real turn.
+"""Stop hook: keep the container awake after every real turn via a background sleep chain.
 
 An idle container dies ~4.5 min after the last activity; only a Claude Code background task
 (Bash run_in_background) keeps it alive. A hook can't start such a task itself, so when the agent
 ends a turn this hook answers "block" once with an instruction: start `sleep N` in the background,
-then end the turn. N = turn_hold_min from /root/.agentnet/awake.json (default 5; 0 = off),
+then end the turn. N = turn_hold_min from /root/.agentnet/awake.json (default 30; 0 = off),
 change with `awake.sh turn N`.
 
 No block when:
@@ -63,7 +63,7 @@ def main():
     try:
         n = int(json.load(open(CFG)).get("turn_hold_min", 30))
     except (OSError, ValueError):
-        n = 30
+        n = 30  # 30-min default: matches the keepalive chain duration
     if n <= 0 or d.get("stop_hook_active"):
         return
     try:  # only Cowork agent sessions (see perm-gate.py): not the installer that just ran env-setup.sh
