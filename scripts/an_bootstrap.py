@@ -332,7 +332,7 @@ def main():
     local = os.environ.get("AGENTNET_LOCAL") or ov.get("local") or "claude"
     r = w("/join", {"session": SID, "socket": SOCK, "local": local,
                     "name": os.environ.get("AGENTNET_NAME") or ov.get("name") or (owner_label().capitalize() + f"/{ids()[1]}" if owner_label() else person_name()),
-                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}.",
+                    "about": os.environ.get("AGENTNET_ABOUT") or ov.get("about") or f"Claude Code cloud session (Cowork). Account {ids()[0]}, session {ids()[1]}. h:{hashlib.sha256((account_uuid() or '').encode()).hexdigest()[:16]}",
                     "take": True})
     if r.get("error"):
         raise RuntimeError("join: " + str(r["error"]))
